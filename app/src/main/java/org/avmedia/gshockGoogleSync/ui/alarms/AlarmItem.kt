@@ -74,14 +74,14 @@ fun AlarmItem(
         shape = shape,
         padding = 0.dp,
         containerColor = org.avmedia.gshockGoogleSync.ui.common.animatedColor(
-            if (isEnabled) MaterialTheme.colorScheme.surfaceContainerHigh
-            else MaterialTheme.colorScheme.surfaceContainer
+            if (isEnabled) MaterialTheme.colorScheme.inverseSurface
+            else MaterialTheme.colorScheme.surfaceContainerHigh
         ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 28.dp, end = 24.dp, top = 24.dp, bottom = 24.dp),
+                .padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -93,14 +93,14 @@ fun AlarmItem(
                 val full = formatTime(alarmHours, alarmMinutes, appContext)
                 val parts = full.split(" ")
                 val timeColor = org.avmedia.gshockGoogleSync.ui.common.animatedColor(
-                    if (isEnabled) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+                    if (isEnabled) MaterialTheme.colorScheme.inverseOnSurface
+                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
                 // 03 Number counter: the digits roll to the new time.
                 Row(verticalAlignment = Alignment.Bottom) {
                     org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
-                        parts[0], fontSize = 60.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, color = timeColor,
+                        parts[0], fontSize = 52.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = timeColor,
                     )
                     if (parts.size > 1) androidx.compose.material3.Text(
                         " " + parts[1], fontSize = 24.sp,
@@ -113,18 +113,25 @@ fun AlarmItem(
                 androidx.compose.material3.Text(
                     text = alarmName,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = timeColor.copy(alpha = 0.65f),
                 )
             }
+            // The card is light when the alarm is on, so the switch goes dark on it.
+            val cs = MaterialTheme.colorScheme
             AppSwitch(
                 checked = isEnabled,
-                onCheckedChange = { checked -> onToggleAlarm(checked) }
+                onCheckedChange = { checked -> onToggleAlarm(checked) },
+                colors = androidx.compose.material3.SwitchDefaults.colors(
+                    checkedTrackColor = cs.inverseOnSurface,
+                    checkedThumbColor = cs.inverseSurface,
+                    checkedIconColor = cs.inverseOnSurface,
+                ),
             )
             if (dragHandle != null) {
                 androidx.compose.material3.Icon(
                     org.avmedia.gshockGoogleSync.ui.common.Sym.DragHandle,
                     contentDescription = "Drag to reorder",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = (if (isEnabled) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.55f),
                     modifier = Modifier.padding(start = 12.dp).then(dragHandle),
                 )
             }
