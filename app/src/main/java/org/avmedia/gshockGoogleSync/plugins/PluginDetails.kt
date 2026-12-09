@@ -1,5 +1,7 @@
 package org.avmedia.gshockGoogleSync.plugins
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
 import AppText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -118,7 +120,7 @@ internal fun FoldRow(title: String, line: String, more: List<String>, modifier: 
             }
             if (more.isNotEmpty()) {
                 Icon(
-                    if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    if (open) Sym.KeyboardArrowUp else Sym.KeyboardArrowDown,
                     contentDescription = if (open) "Fold $title" else "Open $title",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -146,7 +148,7 @@ internal fun PluginDetailSections(sections: List<DetailSection>) {
         ) {
             AppText(text = "Details", modifier = Modifier.weight(1f))
             Icon(
-                if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                if (open) Sym.KeyboardArrowUp else Sym.KeyboardArrowDown,
                 contentDescription = if (open) "Fold details" else "Open details",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

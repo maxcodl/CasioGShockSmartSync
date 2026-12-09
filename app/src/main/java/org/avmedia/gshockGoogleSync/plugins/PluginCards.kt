@@ -1,5 +1,7 @@
 package org.avmedia.gshockGoogleSync.plugins
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
 import AppSwitch
 import AppText
 import AppTextLarge
@@ -108,10 +110,12 @@ internal fun PluginIconView(icon: PluginIcon?, modifier: Modifier = Modifier) {
 }
 
 /** The icon shown for a plugin: its own, else [FALLBACK_ICON]. */
+@Composable
 internal fun iconOf(icon: PluginIcon?): PluginIcon = icon ?: PluginIcon.Vector(FALLBACK_ICON)
 
 /** The icon of a plugin that has none, and of the Plugins row in Settings. */
-internal val FALLBACK_ICON = Icons.Filled.Extension
+internal val FALLBACK_ICON: androidx.compose.ui.graphics.vector.ImageVector
+    @Composable get() = Sym.Extension
 
 /** One card per plugin with an Actions row: icon, name, the same switch, and the plugin's own line while it is on. */
 @Composable

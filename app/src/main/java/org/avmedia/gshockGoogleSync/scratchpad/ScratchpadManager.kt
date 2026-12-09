@@ -82,7 +82,12 @@ class ScratchpadManager @Inject constructor(
                 currentBitOffset += bitSize
             }
         }
-        api.setScratchpadData(masterBuffer)
+        // Demo mode (or no watch): scratchpad isn't initialised; don't crash.
+        try {
+            api.setScratchpadData(masterBuffer)
+        } catch (e: IllegalStateException) {
+            android.util.Log.w("ScratchpadManager", "Scratchpad save skipped: ${e.message}")
+        }
     }
 
     private fun extractBits(source: ByteArray, startBit: Int, bitCount: Int): ByteArray {
