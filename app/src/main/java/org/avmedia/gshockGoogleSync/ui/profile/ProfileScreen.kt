@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -126,7 +130,7 @@ fun ProfileScreen(
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp + org.avmedia.gshockGoogleSync.ui.common.LocalBottomInset.current)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 12.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Profile", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp).weight(1f))
@@ -136,66 +140,65 @@ fun ProfileScreen(
                     ) { Icon(Sym.Settings, "Settings") }
                 }
 
-                // Hero: picture and name
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(36.dp.card()),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                val c = MaterialTheme.colorScheme
+                val status = when { demo -> "Demo mode"; connected -> "Connected"; else -> "Not connected" }
+
+                // Identity card: the picture on the left, name, watch and a status pill beside it.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp.card()))
+                        .background(c.surfaceContainer)
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box {
                         ProfileAvatar(
-                            size = 140.dp,
-                            shape = androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape(),
-                            modifier = Modifier.clip(androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape()).clickable {
-                                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
+                            size = 88.dp,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp.card()),
+                            modifier = Modifier.clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         )
                         Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable {
-                                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                },
+                            modifier = Modifier.align(Alignment.BottomEnd).size(30.dp).clip(CircleShape).background(c.inverseSurface)
+                                .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             contentAlignment = Alignment.Center,
+                        ) { Icon(Sym.CameraAlt, "Change picture", tint = c.inverseOnSurface, modifier = Modifier.size(16.dp)) }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { editName = true },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(Sym.CameraAlt, "Change picture", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                            Text(
+                                ProfilePrefs.name.ifBlank { "Add your name" },
+                                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1,
+                                color = if (ProfilePrefs.name.isBlank()) c.onSurfaceVariant else c.onSurface,
+                            )
+                            Icon(Sym.Edit, "Edit name", tint = c.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        }
+                        Text(watchName, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1)
+                        Row(
+                            modifier = Modifier.padding(top = 10.dp).clip(CircleShape).background(c.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(if (connected || demo) androidx.compose.ui.graphics.Color(0xFF34C759) else c.onSurfaceVariant))
+                            Text(status.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = c.onSurface)
                         }
                     }
-                    Row(
-                        modifier = Modifier.padding(top = 16.dp).clip(MaterialTheme.shapes.small).clickable { editName = true }.padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            ProfilePrefs.name.ifBlank { "Add your name" },
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (ProfilePrefs.name.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                        )
-                        Icon(Sym.Edit, "Edit name", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    }
-                    Text(
-                        "Wearing the $watchName",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 }
 
+                // Bento: a tall light battery card (it fills like a tank) beside two small cards.
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    StatTile(Sym.BatteryFull, "${time.batteryLevel}%", "Battery", Modifier.weight(1f))
-                    StatTile(Sym.Thermostat, "${time.temperature}\u00B0", "Temperature", Modifier.weight(1f))
-                    StatTile(Sym.Bluetooth, if (demo) "Demo" else if (connected) "Live" else "Off", "Watch", Modifier.weight(1f))
+                    BatteryTank(time.batteryLevel, Modifier.weight(1f).fillMaxHeight())
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatTile(Sym.Thermostat, "${time.temperature}\u00B0C", "Wrist temp", Modifier.fillMaxWidth().weight(1f))
+                        StatTile(Sym.Bluetooth, if (demo) "Demo" else if (connected) "Live" else "Off", "Watch", Modifier.fillMaxWidth().weight(1f))
+                    }
                 }
 
                 org.avmedia.gshockGoogleSync.ui.common.AccordionCard(Sym.Watch, "My watch", initiallyOpen = true) {
@@ -268,19 +271,44 @@ fun ProfileScreen(
 
 @Composable
 private fun StatTile(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, label: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp.card()),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+    Row(
+        modifier = modifier
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp.card()))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            org.avmedia.gshockGoogleSync.ui.common.CookieBadge(icon, size = 44.dp)
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(value, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
+        Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+/** A light card whose fill rises with the battery level, like liquid in a tank. */
+@Composable
+private fun BatteryTank(level: Int, modifier: Modifier = Modifier) {
+    val fill by androidx.compose.animation.core.animateFloatAsState(
+        level.coerceIn(0, 100) / 100f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 120f), label = "tank",
+    )
+    val c = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .height(170.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp.card()))
+            .background(c.inverseSurface),
+    ) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(fill).background(c.inverseOnSurface.copy(alpha = 0.12f)))
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Text("BATTERY", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = c.inverseOnSurface.copy(alpha = 0.6f))
+            Column {
+                org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber("$level%", fontSize = 44.sp, fontWeight = FontWeight.Bold, color = c.inverseOnSurface)
+                Text(if (level < 20) "Low" else "Healthy", style = MaterialTheme.typography.bodySmall, color = c.inverseOnSurface.copy(alpha = 0.65f))
+            }
         }
     }
 }
