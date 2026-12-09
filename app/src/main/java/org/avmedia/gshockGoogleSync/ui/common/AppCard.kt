@@ -1,5 +1,6 @@
 package org.avmedia.gshockGoogleSync.ui.common
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
@@ -24,7 +25,9 @@ fun AppCard(
 ) {
     val grouped = LocalGrouped.current
     Card(
-        modifier = if (grouped) modifier else modifier.padding(padding),
+        modifier = (if (grouped) modifier else modifier.padding(padding))
+            .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 400f))
+            .touchSpotlight(MaterialTheme.colorScheme.primary),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = if (grouped) Color.Transparent else containerColor),
         elevation = CardDefaults.cardElevation(elevation),

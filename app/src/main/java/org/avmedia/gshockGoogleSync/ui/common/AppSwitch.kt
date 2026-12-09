@@ -1,5 +1,6 @@
 import org.avmedia.gshockGoogleSync.ui.common.Sym
 import androidx.compose.material3.Switch
+import org.avmedia.gshockGoogleSync.ui.common.pressScale
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.SwitchColors
@@ -22,20 +23,20 @@ fun AppSwitch(
         }
     }
 
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Switch(
         checked = checked,
         onCheckedChange = handleChange,
-        modifier = modifier,
+        interactionSource = source,
+        modifier = modifier.pressScale(source, 0.9f),
         enabled = enabled,
         colors = colors,
-        thumbContent = thumbContent ?: if (checked) {
-            {
-                androidx.compose.material3.Icon(
-                    Sym.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                )
-            }
-        } else null
+        thumbContent = thumbContent ?: {
+            org.avmedia.gshockGoogleSync.ui.common.MorphIcon(
+                if (checked) Sym.Check else Sym.Remove,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+            )
+        }
     )
 }

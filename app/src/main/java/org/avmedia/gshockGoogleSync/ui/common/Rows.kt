@@ -1,6 +1,10 @@
 package org.avmedia.gshockGoogleSync.ui.common
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -67,7 +71,8 @@ fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScop
         modifier = modifier
             .entrance(0)
             .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp)
+            .touchSpotlight(MaterialTheme.colorScheme.primary),
         shape = RoundedCornerShape(36.dp.card()),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -130,16 +135,19 @@ fun SwitchRow(
     icon: ImageVector? = null,
 ) {
     SettingRow(title = title, subtitle = subtitle, info = info, leading = leading ?: rowIcon(icon),
-        modifier = Modifier.clickable { onChange(!checked) }) {
+        modifier = Modifier.pressClickable { onChange(!checked) }) {
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 
 @Composable
 fun ValueRow(title: String, value: String, onClick: () -> Unit, info: String? = null, icon: ImageVector? = null) {
-    SettingRow(title = title, info = info, leading = rowIcon(icon), modifier = Modifier.clickable(onClick = onClick)) {
+    SettingRow(title = title, info = info, leading = rowIcon(icon), modifier = Modifier.pressClickable(onClick = onClick)) {
+        val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         androidx.compose.material3.FilledTonalButton(
             onClick = onClick,
+            interactionSource = source,
+            modifier = Modifier.magnetic().pressScale(source),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp),
         ) { Text(value, fontWeight = FontWeight.SemiBold) }
     }
@@ -147,11 +155,25 @@ fun ValueRow(title: String, value: String, onClick: () -> Unit, info: String? = 
 
 @Composable
 fun SingleChoice(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    // 02 Tab indicator: one pill slides (and resizes) to the chosen option instead of each option lighting up.
+    val bounds = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<Int, Pair<Float, Int>>() }
+    val slide = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.75f, stiffness = 420f)
+    val x by androidx.compose.animation.core.animateFloatAsState(bounds[selected]?.first ?: 0f, slide, label = "tabX")
+    val w by androidx.compose.animation.core.animateFloatAsState((bounds[selected]?.second ?: 0).toFloat(), slide, label = "tabW")
+    val pill = MaterialTheme.colorScheme.primary
     androidx.compose.foundation.layout.Row(
         modifier = Modifier
             .clip(androidx.compose.foundation.shape.CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(4.dp),
+            .padding(4.dp)
+            .drawBehind {
+                if (w > 0f) drawRoundRect(
+                    pill,
+                    topLeft = androidx.compose.ui.geometry.Offset(x, 0f),
+                    size = androidx.compose.ui.geometry.Size(w, size.height),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
+                )
+            },
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
     ) {
         options.forEachIndexed { i, label ->
@@ -159,8 +181,8 @@ fun SingleChoice(options: List<String>, selected: Int, onSelect: (Int) -> Unit) 
             Box(
                 modifier = Modifier
                     .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(if (on) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable { onSelect(i) }
+                    .pressClickable(pressedScale = 0.92f) { onSelect(i) }
+                    .onGloballyPositioned { bounds[i] = it.positionInParent().x to it.size.width }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -169,7 +191,7 @@ fun SingleChoice(options: List<String>, selected: Int, onSelect: (Int) -> Unit) 
                     maxLines = 1,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = animatedColor(if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant),
                 )
             }
         }
@@ -190,7 +212,7 @@ fun IconChip(icon: @Composable () -> Unit, active: Boolean) {
         modifier = Modifier
             .size(44.dp)
             .androidx_clip()
-            .androidx_bg(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest),
+            .androidx_bg(animatedColor(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)),
         contentAlignment = Alignment.Center,
     ) { icon() }
 }
@@ -234,25 +256,24 @@ fun AccordionCard(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     var open by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(initiallyOpen) }
-    val rotation by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, tw(450), label = "chevron")
     androidx.compose.material3.Surface(
-        modifier = Modifier.entrance(index).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier.entrance(index).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+            .touchSpotlight(MaterialTheme.colorScheme.primary),
         shape = RoundedCornerShape(36.dp.card()),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         CompositionLocalProvider(LocalGrouped provides true) {
-            Column {
+            Column(Modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 380f))) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 18.dp),
+                    modifier = Modifier.fillMaxWidth().pressClickable(pressedScale = 0.98f) { open = !open }.padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CookieBadge(icon)
                     androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
                     Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    Icon(
-                        Sym.KeyboardArrowDown,
+                    MorphIcon(
+                        if (open) Sym.KeyboardArrowUp else Sym.KeyboardArrowDown,
                         contentDescription = if (open) "Collapse" else "Expand",
-                        modifier = Modifier.graphicsLayer { rotationZ = rotation },
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

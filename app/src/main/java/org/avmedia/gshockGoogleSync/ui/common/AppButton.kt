@@ -19,9 +19,11 @@ fun AppButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     androidx.compose.material3.Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 56.dp),
+        interactionSource = source,
+        modifier = modifier.magnetic().pressScale(source).heightIn(min = 56.dp),
         enabled = enabled,
         shapes = org.avmedia.gshockGoogleSync.theme.buttonShapes(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 14.dp),
