@@ -16,6 +16,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import org.avmedia.gshockGoogleSync.ui.common.animatePlacement
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,7 +114,7 @@ fun EventList(
     Column(modifier = Modifier.fillMaxWidth()) {
         val enabledCount = events.count { it.enabled }
         events.forEachIndexed { index, event ->
-            ItemView {
+            key(index) { ItemView(modifier = Modifier.animatePlacement()) {
                 EventItem(
                     title = event.title,
                     period = event.getPeriodFormatted(),
@@ -122,7 +124,7 @@ fun EventList(
                     enabledCount = enabledCount,
                     onEdit = onEdit?.let { { it(index) } }
                 )
-            }
+            } }
         }
     }
 }

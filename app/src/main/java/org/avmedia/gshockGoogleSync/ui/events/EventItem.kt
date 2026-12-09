@@ -2,7 +2,7 @@ package org.avmedia.gshockGoogleSync.ui.events
 
 import AppSwitch
 import AppText
-import androidx.compose.foundation.clickable
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +36,7 @@ fun EventItem(
             .fillMaxWidth()
             .padding(0.dp)
             .then(
-                if (onEdit != null) Modifier.clickable { onEdit() }
+                if (onEdit != null) Modifier.pressClickable { onEdit() }
                 else Modifier
             )
     ) {
