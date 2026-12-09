@@ -55,10 +55,10 @@ fun WatchInfoCard1(
     ) {
         Column(
             modifier = Modifier
-                .padding(vertical = 8.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
                 .fillMaxWidth()
                 .fillMaxHeight(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center
         ) {
             Row(
@@ -75,7 +75,7 @@ fun WatchInfoCard1(
             }
 
             HomeTime(
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp)
+                modifier = Modifier.align(Alignment.Start).padding(bottom = 4.dp)
             )
         }
     }

@@ -47,7 +47,7 @@ fun BatteryIcon(level: Int) {
     val batteryLevel = level.coerceIn(0, 100)
     Row(verticalAlignment = Alignment.CenterVertically) {
         BatteryCanvas(batteryLevel)
-        org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber("$batteryLevel%", modifier = Modifier.padding(start = 6.dp), fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground)
+        org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber("$batteryLevel%", modifier = Modifier.padding(start = 6.dp), fontSize = 16.sp)
     }
 }
 

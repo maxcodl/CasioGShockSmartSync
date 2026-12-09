@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -64,7 +66,7 @@ private val MORE_CITIES = listOf(
 )
 
 private val BIG = TextStyle(
-    lineHeight = 116.sp,
+    lineHeight = 100.sp,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
 )
 
@@ -103,7 +105,7 @@ fun WorldClockView(modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
     val faint = ink.copy(alpha = 0.3f)
 
-    Column(modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+    Column(modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.inverseSurface), contentAlignment = Alignment.Center) {
                 Icon(Sym.Schedule, null, tint = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.size(22.dp))
@@ -117,15 +119,19 @@ fun WorldClockView(modifier: Modifier = Modifier) {
                 AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern("mm")), style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = ink)
             }
             Column(Modifier.padding(start = 16.dp, top = 12.dp)) {
-                Text(zdt.format(DateTimeFormatter.ofPattern("EEE,")), fontSize = 26.sp, fontWeight = FontWeight.Medium, color = ink)
-                Text(zdt.format(DateTimeFormatter.ofPattern("d MMM")), fontSize = 26.sp, fontWeight = FontWeight.Medium, color = ink)
-                if (!is24) Text(zdt.format(DateTimeFormatter.ofPattern("a")), fontSize = 18.sp, color = faint.copy(alpha = 0.6f))
-                Spacer(Modifier.height(36.dp))
-                // The seconds reel: the one that just passed and the next one fade, the current one is bold.
-                val sec = zdt.second
-                AnimatedNumber("%02d".format((sec + 59) % 60), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = faint)
-                AnimatedNumber("%02d".format(sec), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = ink)
-                AnimatedNumber("%02d".format((sec + 1) % 60), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = faint)
+                Column {
+                    Text(zdt.format(DateTimeFormatter.ofPattern("EEE,")), fontSize = 26.sp, fontWeight = FontWeight.Medium, color = ink)
+                    Text(zdt.format(DateTimeFormatter.ofPattern("d MMM")), fontSize = 26.sp, fontWeight = FontWeight.Medium, color = ink)
+                    if (!is24) Text(zdt.format(DateTimeFormatter.ofPattern("a")), fontSize = 18.sp, color = ink.copy(alpha = 0.5f))
+                }
+                // The seconds reel, level with the minutes: the one that just passed and the next fade, the current is bold.
+                Spacer(Modifier.height(84.dp))
+                Column {
+                    val sec = zdt.second
+                    AnimatedNumber("%02d".format((sec + 59) % 60), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = faint)
+                    AnimatedNumber("%02d".format(sec), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = ink)
+                    AnimatedNumber("%02d".format((sec + 1) % 60), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = faint)
+                }
             }
         }
 
@@ -181,7 +187,7 @@ private fun UtcRuler(offsetHours: Float) {
     val step = 72.dp
     val scroll = rememberScrollState()
     val px = with(LocalDensity.current) { step.toPx() }
-    val mid = with(LocalDensity.current) { 160.dp.toPx() }
+    val mid = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() } / 2f - with(LocalDensity.current) { 12.dp.toPx() }
     LaunchedEffect(offsetHours) { scroll.animateScrollTo(((offsetHours + 12f) * px + px / 2f - mid).toInt().coerceAtLeast(0)) }
     val markerX by animateDpAsState(step * (offsetHours + 12f) + step / 2f, spring(dampingRatio = 0.75f, stiffness = 300f), label = "utc")
     val ink = MaterialTheme.colorScheme.onBackground
@@ -199,6 +205,10 @@ private fun UtcRuler(offsetHours: Float) {
                 )
             }
         }
-        Box(Modifier.offset(x = markerX - 1.dp).width(2.dp).height(12.dp).background(Color(0xFFE5483C)))
+        // The marker: a thin red line down the strip with a dot on top, at the city's offset.
+        Box(Modifier.offset(x = markerX - 4.dp).width(8.dp).height(34.dp), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.width(2.dp).fillMaxHeight().background(Color(0xFFE5483C)))
+            Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFE5483C)))
+        }
     }
 }

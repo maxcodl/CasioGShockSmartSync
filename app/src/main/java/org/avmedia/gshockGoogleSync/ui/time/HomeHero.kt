@@ -38,7 +38,7 @@ import org.avmedia.gshockGoogleSync.ui.profile.ProfilePrefs
 fun HomeHero(onSyncTime: () -> Unit, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
     val who = ProfilePrefs.name.trim().substringBefore(' ').ifBlank { "there" }
-    Column(modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+    Column(modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
         Text(
             "Hi $who,\nhow is your watch today?",
             fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp, color = ink,

@@ -27,7 +27,7 @@ fun RealTimeClock(modifier: Modifier = Modifier, offsetMs: Long = 0L) {
 
     // Display the current time
     org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
-        text = currentTime, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+        text = currentTime, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
         modifier = modifier
     )
 }

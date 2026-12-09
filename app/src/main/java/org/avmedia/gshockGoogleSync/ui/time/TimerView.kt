@@ -116,7 +116,7 @@ fun TimerView(
 @Composable
 fun TimerTimeView(modifier: Modifier = Modifier, timeText: String) {
     org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
-        text = timeText, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+        text = timeText, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
         modifier = modifier,
     )
 }

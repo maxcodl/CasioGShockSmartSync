@@ -91,7 +91,7 @@ fun WatchTemperatureContent(
     }
 
     org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
-        text = temperatureText, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+        text = temperatureText, fontSize = 16.sp,
         modifier = Modifier.alpha(if (isHighTemp) alpha else 1f)
     )
 }

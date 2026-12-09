@@ -234,7 +234,7 @@ private fun StepsProgressRing(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(top = 16.dp)
         ) {
-            org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(currentSteps.toString(), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+            org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(currentSteps.toString(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(
                 text = "of $goal steps",
                 style = MaterialTheme.typography.bodyMedium,
