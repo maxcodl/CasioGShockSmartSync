@@ -1,5 +1,7 @@
 package org.avmedia.gshockGoogleSync.ui.others
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
 import AppSwitch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,7 +97,7 @@ private fun DeviceRow(
             )
             if (device.isLastUsed) {
                 Icon(
-                    imageVector = Icons.Default.PlayArrow,
+                    imageVector = Sym.PlayArrow,
                     contentDescription = stringResource(R.string.last_connected_watch),
                     tint = Color.Red,
                     modifier = Modifier.size(24.dp).graphicsLayer(scaleX = -1f),
@@ -132,7 +134,7 @@ fun RemoveButton(onClick: () -> Unit) {
             modifier = Modifier.size(24.dp).border(0.5.dp, Color.White.copy(alpha = 0.5f), CircleShape).background(Color.Black, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.Remove, stringResource(R.string.remove_watch), modifier = Modifier.size(12.dp), tint = Color.White)
+            Icon(Sym.Remove, stringResource(R.string.remove_watch), modifier = Modifier.size(12.dp), tint = Color.White)
         }
     }
 }

@@ -1,5 +1,10 @@
 package org.avmedia.gshockGoogleSync.ui.others
 
+import androidx.compose.material3.toShape
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.rounded.PlayArrow
 import android.widget.Toast
 import androidx.compose.ui.unit.Dp
 import AppText
@@ -38,6 +43,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -90,6 +96,7 @@ private const val BOND_STATE_BONDED = BluetoothDevice.BOND_BONDED
 private const val PAIRING_TIMEOUT_MS = 60000L
 private const val GUIDELINE_LIST_TOP = 0.78f
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @SuppressLint("MissingPermission")
 @Composable
 fun PreConnectionScreen(
@@ -233,14 +240,22 @@ fun PreConnectionScreen(
     }
 
     GShockSmartSyncTheme {
+        // Pure black behind the watch picture, so its black case blends in instead of looking pasted on.
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()) {
-                AppCard(modifier = Modifier
+                AppCard(containerColor = Color.Transparent, modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        androidx.compose.material3.MaterialTheme.colorScheme.let { cs ->
+                            org.avmedia.gshockGoogleSync.ui.common.SpinningShape(
+                                @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class) androidx.compose.material3.MaterialShapes.Cookie12Sided.toShape(),
+                                380.dp, cs.primaryContainer.copy(alpha = 0.22f), 60,
+                                Modifier.align(Alignment.Center),
+                            )
+                        }
                         WatchScreen(
                             modifier = Modifier.fillMaxSize(),
                             imageResId = watchImageResId(watchName),
@@ -276,28 +291,47 @@ fun PreConnectionScreen(
                                 .padding(top = 80.dp, start = 16.dp, end = 16.dp)
                         )
 
-                        Box(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 30.dp, end = 30.dp)
-                        ) {
-                            InfoButton(
-                                infoText =
-                                    stringResource(R.string.connection_screen_info) +
-                                            "<p>" + org.avmedia.gshockapi.io.TideStations.ATTRIBUTION + "</p>" +
-                                            "<p>" + "v" +
-                                            BuildConfig.VERSION_NAME +
-                                            "</p>"
-
-                            )
+                        if (watchSwitch == null) {
+                            androidx.compose.material3.FilledTonalButton(
+                                onClick = { ptrConnectionViewModel.startDemo() },
+                                shapes = org.avmedia.gshockGoogleSync.theme.buttonShapes(),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 22.dp),
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(top = 24.dp, start = 16.dp)
+                                    .height(52.dp),
+                            ) {
+                                Icon(Sym.PlayArrow, null, modifier = Modifier.size(24.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Demo", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            }
                         }
 
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(bottom = 24.dp, end = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                        ) {
+                            androidx.compose.material3.Surface(
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.size(56.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                InfoButton(
+                                    infoText =
+                                        stringResource(R.string.connection_screen_info) +
+                                                "<p>" + org.avmedia.gshockapi.io.TideStations.ATTRIBUTION + "</p>" +
+                                                "<p>" + "v" +
+                                                BuildConfig.VERSION_NAME +
+                                                "</p>"
+                                )
+                                }
+                            }
                         PairButton(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(bottom = 30.dp, end = 30.dp),
+                            modifier = Modifier,
                             isFlashing = pairedDevices.isEmpty(),
                             onClick = {
                                 watchSwitch?.startPairing()
@@ -323,6 +357,7 @@ fun PreConnectionScreen(
                                 )
                             }
                         )
+                        }
                     }
                 }
             }
@@ -347,28 +382,14 @@ fun PairButton(modifier: Modifier = Modifier, onClick: () -> Unit, isFlashing: B
         label = "alpha"
     )
 
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        AppText(
-            Utils.wrapString(stringResource(R.string.add_watch), 10),
-            style = MaterialTheme.typography.titleMedium
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Button(
-            onClick = onClick,
-            modifier =
-                Modifier
-                    .size(56.dp)
-                    .alpha(if (isFlashing) alpha else 1f)
-                    .border(1.dp, Color.White, CircleShape),
-            shape = CircleShape,
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = Color.Black,
-                    contentColor = Color.White
-                ),
-            contentPadding = PaddingValues(0.dp)
-        ) { Icon(Icons.Default.Add, "Add", modifier = Modifier.size(32.dp)) }
-    }
+    androidx.compose.material3.ExtendedFloatingActionButton(
+        onClick = onClick,
+        modifier = modifier.alpha(if (isFlashing) alpha else 1f),
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        icon = { Icon(Sym.Add, null) },
+        text = { Text(stringResource(R.string.add_watch)) },
+    )
 }
 
 /** The connection instruction shown over the watch picture, for watches that need their own. */

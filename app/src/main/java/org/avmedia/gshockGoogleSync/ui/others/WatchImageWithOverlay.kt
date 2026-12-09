@@ -1,5 +1,26 @@
 package org.avmedia.gshockGoogleSync.ui.others
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,7 +67,7 @@ import kotlin.math.sin
 @Composable
 fun WatchImageWithOverlay(
     modifier: Modifier = Modifier,
-    imageResId: Int = R.drawable.gw_b5600,
+    imageResId: Int = R.drawable.gbd_200,
     arrowsVerticalPosition: Float = 0.55f
 ) {
     var isAnimating by remember { mutableStateOf(true) }
@@ -59,7 +80,7 @@ fun WatchImageWithOverlay(
     val infiniteTransition = rememberInfiniteTransition(label = "arrow fade")
     val arrowAlpha by infiniteTransition.animateFloat(
         initialValue = 1f,
-        targetValue = if (isAnimating) 0.2f else 1f,
+        targetValue = if (isAnimating) 0.3f else 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(1000),
             repeatMode = RepeatMode.Reverse
@@ -67,42 +88,145 @@ fun WatchImageWithOverlay(
         label = "arrow opacity"
     )
 
-    BoxWithConstraints(modifier = modifier) {
-        val screenHeightPx = with(LocalDensity.current) { maxHeight.toPx() }
-        val arrowPositionPx = screenHeightPx * arrowsVerticalPosition
-        val textOffsetPx = arrowPositionPx * 0.45f + with(LocalDensity.current) { 40.dp.toPx() }
-        val textOffsetDp = with(LocalDensity.current) { textOffsetPx.toDp() }
-        val horizontalPadding = 16.dp
+    val glow = MaterialTheme.colorScheme.primary
+    val spots = buttonSpots(imageResId)
+    val painter = painterResource(id = imageResId)
+    Column(modifier = modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            val topPad = 72.dp
+            val bottomPad = 8.dp
+            val availW = maxWidth * 0.68f
+            val availH = maxHeight - topPad - bottomPad
+            val intrinsic = painter.intrinsicSize
+            val ratio = if (intrinsic.width > 0f && intrinsic.height > 0f) intrinsic.height / intrinsic.width else 1.5f
+            val drawnW = minOf(availW, availH / ratio)
+            val drawnH = drawnW * ratio
+            val imgLeft = (maxWidth - drawnW) / 2
+            val imgTop = topPad + (availH - drawnH) / 2
 
-        Image(
-            painter = painterResource(id = imageResId),
-            contentDescription = "Watch Image",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+            // A soft glow behind the watch gives it depth on the dark background.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
+                            radius = 700f
+                        )
+                    )
+            )
+            Image(
+                painter = painter,
+                contentDescription = "Watch Image",
+                modifier = Modifier
+                    .offset(x = imgLeft, y = imgTop)
+                    .size(drawnW, drawnH),
+                contentScale = ContentScale.Fit
+            )
+            // Numbered arrows that point at the two buttons; the numbers match the steps below.
+            val tipY = imgTop + drawnH * spots.y
+            ButtonPointer(
+                number = 1,
+                pointsRight = true,
+                alpha = arrowAlpha,
+                tipX = imgLeft + drawnW * spots.leftX,
+                tipY = tipY
+            )
+            ButtonPointer(
+                number = 2,
+                pointsRight = false,
+                alpha = 1f,
+                tipX = imgLeft + drawnW * spots.rightX,
+                tipY = tipY
+            )
+        }
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 104.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                InstructionRow(
+                    number = 1,
+                    text = stringResource(R.string.press_and_hold_for_3_seconds).replace("\n", " "),
+                )
+                InstructionRow(
+                    number = 2,
+                    text = stringResource(R.string.short_press_to_run_actions).replace("\n", " "),
+                )
+            }
+        }
+    }
+}
+
+/** Where the connect (left) and Actions (right) buttons sit on a watch picture, as fractions of the picture. */
+private data class ButtonSpots(val leftX: Float, val rightX: Float, val y: Float)
+
+private fun buttonSpots(imageResId: Int): ButtonSpots =
+    if (imageResId == R.drawable.gbd_200) ButtonSpots(leftX = 0.03f, rightX = 0.97f, y = 0.555f)
+    else ButtonSpots(leftX = 0.04f, rightX = 0.96f, y = 0.55f)
+
+/** A pulsing arrow whose tip touches a watch button, with the step number above it. */
+@Composable
+private fun BoxScope.ButtonPointer(number: Int, pointsRight: Boolean, alpha: Float, tipX: Dp, tipY: Dp) {
+    val arrowSize = 34.dp
+    val color = MaterialTheme.colorScheme.primary.copy(alpha = alpha)
+    // The arrow sits outside the button, its tip at (tipX, tipY); the number badge is on the arrow's far side.
+    val badge = 24.dp
+    val gap = 4.dp
+    val rowWidth = badge + gap + arrowSize
+    val left = if (pointsRight) tipX - rowWidth + 4.dp else tipX - 4.dp
+    Row(
+        modifier = Modifier.offset(x = left, y = tipY - arrowSize / 2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        if (pointsRight) NumberBadge(number, badge)
+        Icon(
+            if (pointsRight) Sym.ArrowForward else Sym.ArrowBack,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(arrowSize)
         )
+        if (!pointsRight) NumberBadge(number, badge)
+    }
+}
 
-        OverlayText(
-            text = stringResource(
-                R.string.press_and_hold_for_3_seconds
-            ),
-
-            alignment = Alignment.BottomStart,
-            verticalOffset = textOffsetDp,
-            horizontalPadding = horizontalPadding
+@Composable
+private fun NumberBadge(number: Int, size: Dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .background(MaterialTheme.colorScheme.primary, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = number.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onPrimary,
+            fontWeight = FontWeight.Bold,
         )
+    }
+}
 
-        OverlayText(
-            text = stringResource(
-                R.string.short_press_to_run_actions
-            ),
-            alignment = Alignment.BottomEnd,
-            verticalOffset = textOffsetDp,
-            horizontalPadding = horizontalPadding
-        )
-
-        ArrowsOverlay(
-            arrowAlpha = arrowAlpha,
-            arrowsVerticalPosition = arrowsVerticalPosition
+/** One watch-button step: its number, then the sentence. */
+@Composable
+private fun InstructionRow(number: Int, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        NumberBadge(number, 36.dp)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -112,7 +236,7 @@ private val REMINDER_BLOCK_HEIGHT = 80.dp
 @Composable
 fun WatchImageWithOverlayAlwaysConnected(
     modifier: Modifier = Modifier,
-    imageResId: Int = R.drawable.gw_b5600,
+    imageResId: Int = R.drawable.gbd_200,
     instructionResId: Int = R.string.find_phone_instruction,
 ) {
     BoxWithConstraints(modifier = modifier) {

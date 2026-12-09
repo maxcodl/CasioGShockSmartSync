@@ -126,6 +126,18 @@ constructor(
     }
 
 
+    /** Demo mode: opens the main screens with no watch, to look at the UI. */
+    fun startDemo() {
+        val session = sessionManager.onConnecting()
+        session.updateWatch { it.copy(name = org.avmedia.gshockGoogleSync.session.DemoMode.NAME, address = org.avmedia.gshockGoogleSync.session.DemoMode.ADDRESS) }
+        session.markSetupComplete()
+        session.setReady(
+            org.avmedia.gshockGoogleSync.session.EntryReason.NORMAL,
+            org.avmedia.gshockGoogleSync.session.ConnectionButton.NORMAL,
+            org.avmedia.gshockGoogleSync.session.ConnectionCause.USER
+        )
+    }
+
     fun hidePreparing() {
         _showPreparing.value = false
     }
