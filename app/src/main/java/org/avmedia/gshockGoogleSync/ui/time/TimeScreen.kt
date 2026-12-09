@@ -53,10 +53,8 @@ fun TimeScreen(
                     .padding(horizontal = 6.dp),
             ) {
                 TimeTitleRow(onOpenWatchList, onOpenProfile)
-                HomeHero(
-                    onSyncTime = { timeViewModel.onAction(TimeAction.SendTimeToWatch) },
-                    onNavigate = onNavigate,
-                )
+                WorldClockView(Modifier.fillMaxWidth())
+
                 // The stored values are on screen; the watch's come in the background. Until the watch confirmed
                 // them they stay marked (and dimmed): "updating" while it is asked, else their age.
                 val mark = HomeSnapshotStore.mark(state, System.currentTimeMillis())
@@ -71,7 +69,10 @@ fun TimeScreen(
 
                 WatchNameView(modifier = dim.fillMaxWidth())
 
-                WorldClockView(Modifier.fillMaxWidth())
+                HomeHero(
+                    onSyncTime = { timeViewModel.onAction(TimeAction.SendTimeToWatch) },
+                    onNavigate = onNavigate,
+                )
 
                 LocalTimeView(
                     Modifier

@@ -47,11 +47,8 @@ fun HomeHero(onSyncTime: () -> Unit, onNavigate: (String) -> Unit, modifier: Mod
         val c = MaterialTheme.colorScheme
         Row(Modifier.fillMaxWidth().entrance(1), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Tile("Sync time", Sym.Sync, c.primaryContainer, c.onPrimaryContainer, Modifier.weight(1f), onSyncTime)
-            Tile("Alarms", Sym.NotificationsActive, c.tertiaryContainer, c.onTertiaryContainer, Modifier.weight(1f)) { onNavigate(Screens.Alarms.route) }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp).entrance(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Alarms and Actions are already in the nav bar.
             Tile("Events", Sym.CalendarMonth, c.secondaryContainer, c.onSecondaryContainer, Modifier.weight(1f)) { onNavigate(Screens.Events.route) }
-            Tile("Actions", Sym.TouchApp, c.surfaceContainerHigh, c.onSurface, Modifier.weight(1f)) { onNavigate(Screens.Actions.route) }
         }
     }
 }
