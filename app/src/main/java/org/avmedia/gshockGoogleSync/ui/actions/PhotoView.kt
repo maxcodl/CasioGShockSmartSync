@@ -35,58 +35,31 @@ fun PhotoView(actionsViewModel: ActionsViewModel = hiltViewModel()) {
     }
     var cameraOrientation by remember { mutableStateOf(actionsViewModel.cameraOrientation()) }
 
-    AppCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(modifier = Modifier.padding(4.dp)) {
-                AppIconFromResource(resourceId = R.drawable.camera)
-            }
-
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
+    Column {
+        ActionItem(
+            title = stringResource(id = R.string.take_photo),
+            resourceId = R.drawable.camera,
+            isEnabled = isEnabled,
+            onEnabledChange = { newValue ->
+                isEnabled = newValue
+                actionsViewModel.setEnabled(ActionContainer.PhotoAction::class.java, newValue)
+            },
+        )
+        androidx.compose.animation.AnimatedVisibility(visible = isEnabled) {
+            org.avmedia.gshockGoogleSync.ui.common.SettingRow(
+                modifier = Modifier.padding(start = 60.dp),
+                title = "Camera",
             ) {
-                AppTextLarge(
-                    text = Utils.shortenString(
-                        stringResource(id = R.string.take_photo),
-                        15
-                    ),
-                    modifier = Modifier.align(Alignment.CenterVertically)
+                org.avmedia.gshockGoogleSync.ui.common.SingleChoice(
+                    options = listOf(stringResource(id = R.string.front_cam), stringResource(id = R.string.back_cam)),
+                    selected = if (cameraOrientation == ActionContainer.CameraOrientation.FRONT) 0 else 1,
+                    onSelect = { i ->
+                        cameraOrientation = if (i == 0) ActionContainer.CameraOrientation.FRONT
+                        else ActionContainer.CameraOrientation.BACK
+                        actionsViewModel.setCameraOrientation(cameraOrientation)
+                    },
                 )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                Column(horizontalAlignment = Alignment.End) {
-                    CameraOrientationOption(
-                        text = stringResource(id = R.string.front_cam),
-                        isSelected = cameraOrientation == ActionContainer.CameraOrientation.FRONT,
-                        onSelect = {
-                            cameraOrientation = ActionContainer.CameraOrientation.FRONT
-                            actionsViewModel.setCameraOrientation(cameraOrientation)
-                        }
-                    )
-
-                    CameraOrientationOption(
-                        text = stringResource(id = R.string.back_cam),
-                        isSelected = cameraOrientation == ActionContainer.CameraOrientation.BACK,
-                        onSelect = {
-                            cameraOrientation = ActionContainer.CameraOrientation.BACK
-                            actionsViewModel.setCameraOrientation(cameraOrientation)
-                        }
-                    )
-                }
             }
-
-            AppSwitch(
-                checked = isEnabled,
-                onCheckedChange = { newValue: Boolean ->
-                    isEnabled = newValue
-                    actionsViewModel.setEnabled(ActionContainer.PhotoAction::class.java, newValue)
-                },
-                modifier = Modifier.padding(8.dp)
-            )
         }
     }
 }

@@ -1,7 +1,13 @@
 package org.avmedia.gshockGoogleSync.ui.actions
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.foundation.clickable
 import AppSwitch
 import AppTextLarge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,43 +44,33 @@ fun ActionItem(
     /** When set, a small configure button sits next to the switch. */
     onConfigure: (() -> Unit)? = null,
 ) {
-    AppCard(
-        modifier = modifier
-            .fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+    AppCard(modifier = modifier.fillMaxWidth()) {
+        org.avmedia.gshockGoogleSync.ui.common.SettingRow(
+            modifier = Modifier.clickable { onEnabledChange(!isEnabled) },
+            title = title,
+            info = infoText,
+            leading = {
+                org.avmedia.gshockGoogleSync.ui.common.IconChip(active = isEnabled, icon = {
+                    AppIconFromResource(
+                        resourceId = resourceId,
+                        size = 24.dp,
+                        tint = if (isEnabled) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                })
+            },
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AppIconFromResource(resourceId = resourceId)
-                HorizontalSeparator(width = 4.dp)
-                AppTextLarge(text = title)
-
-                infoText?.let {
-                    HorizontalSeparator(width = 4.dp)
-                    InfoButton(infoText = it)
-                }
-            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 onConfigure?.let {
                     IconButton(onClick = it) {
                         Icon(
-                            imageVector = Icons.Outlined.Settings,
+                            imageVector = Sym.Settings,
                             contentDescription = stringResource(id = R.string.settings),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
-                AppSwitch(
-                    checked = isEnabled,
-                    onCheckedChange = onEnabledChange
-                )
+                AppSwitch(checked = isEnabled, onCheckedChange = onEnabledChange)
             }
         }
     }

@@ -1,5 +1,11 @@
 package org.avmedia.gshockGoogleSync.ui.actions
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Warning
+import org.avmedia.gshockGoogleSync.ui.common.SettingsSection
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,9 +61,17 @@ private fun ActionsContent(
         modifier =
             modifier
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp)
+                .padding(bottom = 24.dp)
                 .fillMaxWidth()
-    ) { ItemList(items = createActionItems(actionsViewModel, pluginRows)) }
+    ) {
+        SettingsSection(Sym.TouchApp, "Run from the watch") {
+            ItemList(items = createActionItems(actionsViewModel, pluginRows))
+        }
+        SettingsSection(Sym.Warning, "Emergency") {
+            PhoneView(actionsViewModel)
+        }
+        org.avmedia.gshockGoogleSync.ui.common.BottomInsetSpacer()
+    }
 }
 
 @Composable
@@ -109,8 +123,6 @@ private fun createActionItems(
             infoRes = R.string.prayer_times_info
         ),
         pluginRows(),
-        SeparatorView(),
-        PhoneView(actionsViewModel)
     )
 }
 

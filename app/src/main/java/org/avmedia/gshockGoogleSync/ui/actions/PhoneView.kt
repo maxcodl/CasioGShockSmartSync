@@ -42,44 +42,39 @@ fun PhoneView(actionsViewModel: ActionsViewModel = hiltViewModel()) {
     }
     var showDialog by remember { mutableStateOf(false) }
 
-    AppCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AppIconFromResource(resourceId = R.drawable.phone, contentDescription = "")
-
-            Column(modifier = Modifier.weight(1f).padding(6.dp)) {
-                AppTextLarge(text = stringResource(id = R.string.make_phonecall))
-
-                AppTextLink(
-                    text = phoneNumber,
-                    modifier = Modifier.clickable { showDialog = true },
-                    textAlign = TextAlign.Start,
-                    fontSize = 20.sp
+    org.avmedia.gshockGoogleSync.ui.common.SettingRow(
+        modifier = Modifier.clickable { showDialog = true },
+        title = stringResource(id = R.string.make_phonecall),
+        subtitle = phoneNumber,
+        leading = {
+            org.avmedia.gshockGoogleSync.ui.common.IconChip(active = isEnabled, icon = {
+                AppIconFromResource(
+                    resourceId = R.drawable.phone,
+                    size = 24.dp,
+                    tint = if (isEnabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer
+                    else androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-
-                if (showDialog) {
-                    AppPhoneInputDialog(
-                        initialPhoneNumber = phoneNumber,
-                        onDismiss = { showDialog = false },
-                        onPhoneNumberValidated = { newValue ->
-                            val newPhone = newValue.ifEmpty { defaultPhone }
-                            phoneNumber = newPhone
-                            showDialog = false
-                            actionsViewModel.setPhoneNumber(newPhone)
-                        }
-                    )
-                }
+            })
+        },
+    ) {
+        AppSwitch(
+            checked = isEnabled,
+            onCheckedChange = { newValue: Boolean ->
+                isEnabled = newValue
+                actionsViewModel.setEnabled(ActionContainer.PhoneDialAction::class.java, newValue)
             }
-
-            AppSwitch(
-                checked = isEnabled,
-                onCheckedChange = { newValue: Boolean ->
-                    isEnabled = newValue
-                    actionsViewModel.setEnabled(ActionContainer.PhoneDialAction::class.java, newValue)
-                }
-            )
-        }
+        )
+    }
+    if (showDialog) {
+        AppPhoneInputDialog(
+            initialPhoneNumber = phoneNumber,
+            onDismiss = { showDialog = false },
+            onPhoneNumberValidated = { newValue ->
+                val newPhone = newValue.ifEmpty { defaultPhone }
+                phoneNumber = newPhone
+                showDialog = false
+                actionsViewModel.setPhoneNumber(newPhone)
+            }
+        )
     }
 }
