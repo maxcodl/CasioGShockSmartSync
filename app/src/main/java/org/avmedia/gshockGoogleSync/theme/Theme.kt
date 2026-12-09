@@ -3,7 +3,11 @@ package org.avmedia.gshockGoogleSync.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -69,23 +73,37 @@ private val DarkColorScheme =
                 outline = OutlineDark,
         )
 
+/** True black for the page and near-black steps for cards, so OLED pixels switch off and cards still show. */
+private fun ColorScheme.toAmoled(): ColorScheme =
+        copy(
+                background = Color.Black,
+                surface = Color.Black,
+                surfaceDim = Color.Black,
+                surfaceContainerLowest = Color.Black,
+                surfaceContainerLow = Color(0xFF080808),
+                surfaceContainer = Color(0xFF111111),
+                surfaceContainerHigh = Color(0xFF181818),
+                surfaceContainerHighest = Color(0xFF202020),
+        )
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GShockSmartSyncTheme(
         darkTheme: Boolean = isSystemInDarkTheme(),
-        // Dynamic color is available on Android 12+
-        dynamicColor: Boolean = true,
         content: @Composable () -> Unit
 ) {
-    val colorScheme =
+    val context = LocalContext.current
+    ThemePrefs.load(context)
+    val dynamicColor = ThemePrefs.dynamic
+    var colorScheme =
             when {
                 dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                    val context = LocalContext.current
                     if (darkTheme) dynamicDarkColorScheme(context)
                     else dynamicLightColorScheme(context)
                 }
-                darkTheme -> DarkColorScheme
-                else -> LightColorScheme
+                else -> paletteScheme(paletteById(ThemePrefs.palette), darkTheme)
             }
+    if (darkTheme && ThemePrefs.amoled) colorScheme = colorScheme.toAmoled()
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -101,10 +119,11 @@ fun GShockSmartSyncTheme(
         }
     }
 
-    MaterialTheme(
+    MaterialExpressiveTheme(
             colorScheme = colorScheme,
-            shapes = Shapes,
-            typography = Typography,
+            motionScheme = MotionScheme.expressive(),
+            shapes = scaledShapes(ThemePrefs.controlCorners),
+            typography = typographyFor(fontFamilyFor(ThemePrefs.appFont)),
             content = content
     )
 }
