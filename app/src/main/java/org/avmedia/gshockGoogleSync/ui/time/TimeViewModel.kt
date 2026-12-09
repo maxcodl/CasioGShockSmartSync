@@ -246,7 +246,7 @@ class TimeViewModel @Inject constructor(
         if (org.avmedia.gshockGoogleSync.session.DemoMode.isDemo(sessionManager.sessionState.value.watch.address)) {
             _state.update {
                 it.copy(
-                    batteryLevel = 82, temperature = 26, homeTime = "New York  10:58 AM",
+                    batteryLevel = 82, temperature = 26, homeTime = "Kolkata  8:28 PM",
                     watchName = org.avmedia.gshockGoogleSync.session.DemoMode.NAME, updating = false, fromStore = false,
                 )
             }

@@ -2,6 +2,7 @@ package org.avmedia.gshockGoogleSync.ui.time
 
 import AppText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,10 +34,16 @@ fun HomeTime(
         }
     }
 
-    AppText(
-        text = text,
-        modifier = modifier
-    )
+    // "New York  10:58 AM" -> the city small, the time big, as on the world clock cards.
+    val match = Regex("^(.*?)\\s+(\\d{1,2}:\\d{2}.*)$").find(text.trim())
+    androidx.compose.foundation.layout.Column(modifier) {
+        if (match != null) {
+            androidx.compose.material3.Text(match.groupValues[1], fontSize = 14.sp, color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.6f))
+            androidx.compose.material3.Text(match.groupValues[2], fontSize = 34.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = (-0.5).sp)
+        } else {
+            androidx.compose.material3.Text(text, fontSize = 20.sp)
+        }
+    }
 }
 
 @Preview(showBackground = true)

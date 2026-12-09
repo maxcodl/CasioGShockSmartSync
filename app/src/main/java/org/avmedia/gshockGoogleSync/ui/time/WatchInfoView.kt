@@ -62,11 +62,12 @@ fun WatchInfoCard1(
             verticalArrangement = Arrangement.Center
         ) {
             Row(
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AppText(
-                    text = stringResource(id = R.string.home_time)
+                org.avmedia.gshockGoogleSync.ui.common.CardHeader(
+                    icon = org.avmedia.gshockGoogleSync.ui.common.Sym.Schedule,
+                    title = stringResource(id = R.string.home_time)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 InfoButton(
