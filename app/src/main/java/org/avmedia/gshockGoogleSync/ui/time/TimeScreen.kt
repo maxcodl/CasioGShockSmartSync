@@ -6,6 +6,7 @@ import org.avmedia.gshockGoogleSync.ui.common.Sym
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
@@ -107,7 +108,7 @@ private const val STORED_ALPHA = 0.55f
 @Composable
 internal fun TimeTitleRow(onOpenWatchList: () -> Unit, onOpenProfile: () -> Unit = {}) {
     Box(modifier = Modifier.fillMaxWidth()) {
-        ScreenTitle(stringResource(id = R.string.time), Modifier.align(Alignment.CenterStart))
+        ScreenTitle(stringResource(id = R.string.time), Modifier.align(Alignment.CenterStart).offset(x = (-17).dp))
         Row(
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -41,23 +41,23 @@ fun HomeHero(onSyncTime: () -> Unit, onNavigate: (String) -> Unit, modifier: Mod
     Column(modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
         Text(
             "Hi $who,\nhow is your watch today?",
-            fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp, color = ink,
+            fontSize = 30.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp, color = ink,
             modifier = Modifier.entrance(0).padding(top = 6.dp, bottom = 18.dp),
         )
         val c = MaterialTheme.colorScheme
         Row(Modifier.fillMaxWidth().entrance(1), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tile("Sync time", Sym.Sync, c.primaryContainer, c.onPrimaryContainer, Modifier.weight(1f), onSyncTime)
+            Tile("Sync time", Sym.Sync, c.inverseSurface, c.inverseOnSurface, c.inverseOnSurface, c.inverseSurface, Modifier.weight(1f), onSyncTime)
             // Alarms and Actions are already in the nav bar.
-            Tile("Events", Sym.CalendarMonth, c.secondaryContainer, c.onSecondaryContainer, Modifier.weight(1f)) { onNavigate(Screens.Events.route) }
+            Tile("Events", Sym.CalendarMonth, c.surfaceContainerHigh, c.onSurface, c.surface, c.onSurface, Modifier.weight(1f)) { onNavigate(Screens.Events.route) }
         }
     }
 }
 
 @Composable
-private fun Tile(label: String, icon: ImageVector, container: Color, content: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun Tile(label: String, icon: ImageVector, container: Color, content: Color, chip: Color, chipIcon: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
-            .height(112.dp)
+            .height(104.dp)
             .magnetic()
             .clip(RoundedCornerShape(28.dp.card()))
             .background(container)
@@ -66,9 +66,9 @@ private fun Tile(label: String, icon: ImageVector, container: Color, content: Co
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        Box(Modifier.size(44.dp).clip(CircleShape).background(chip), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = chipIcon, modifier = Modifier.size(22.dp))
         }
-        Text(label, color = content, fontSize = 17.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        Text(label, color = content, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }

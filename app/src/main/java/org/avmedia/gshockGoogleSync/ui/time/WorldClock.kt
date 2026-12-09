@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -64,6 +66,8 @@ private val MORE_CITIES = listOf(
     City("Los Angeles", "America/Los_Angeles"),
     City("Tokyo", "Asia/Tokyo"),
 )
+
+private val DIGIT_ROW = 104.dp
 
 private val BIG = TextStyle(
     lineHeight = 100.sp,
@@ -106,36 +110,37 @@ fun WorldClockView(modifier: Modifier = Modifier) {
     val faint = ink.copy(alpha = 0.3f)
 
     Column(modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.inverseSurface), contentAlignment = Alignment.Center) {
-                Icon(Sym.Schedule, null, tint = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.size(22.dp))
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             SingleChoice(listOf("12h", "24h"), if (is24) 1 else 0) { is24 = it == 1 }
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+        // Two rows of digits, each exactly DIGIT_ROW tall, so they sit tight like the design instead of one font line apart.
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp).height(DIGIT_ROW * 2), verticalAlignment = Alignment.Top) {
             Column {
-                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh")), style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = ink)
-                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern("mm")), style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = ink)
+                val tight = Modifier.height(DIGIT_ROW).wrapContentHeight(Alignment.CenterVertically, unbounded = true)
+                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = ink)
+                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern("mm")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = ink)
             }
-            Column(Modifier.padding(start = 16.dp, top = 12.dp)) {
-                Column {
-                    Text(zdt.format(DateTimeFormatter.ofPattern("EEE,")), fontSize = 26.sp, fontWeight = FontWeight.Medium, color = ink)
-                    Text(zdt.format(DateTimeFormatter.ofPattern("d MMM")), fontSize = 26.sp, fontWeight = FontWeight.Medium, color = ink)
-                    if (!is24) Text(zdt.format(DateTimeFormatter.ofPattern("a")), fontSize = 18.sp, color = ink.copy(alpha = 0.5f))
+            Column(Modifier.padding(start = 14.dp).fillMaxHeight()) {
+                // Date level with the hour.
+                Column(Modifier.height(DIGIT_ROW).padding(top = 14.dp)) {
+                    Text(zdt.format(DateTimeFormatter.ofPattern("EEE,")), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ink, lineHeight = 28.sp)
+                    Text(zdt.format(DateTimeFormatter.ofPattern("d MMM")), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ink, lineHeight = 28.sp)
+                    if (!is24) Text(zdt.format(DateTimeFormatter.ofPattern("a")), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = ink.copy(alpha = 0.5f))
                 }
-                // The seconds reel, level with the minutes: the one that just passed and the next fade, the current is bold.
-                Spacer(Modifier.height(84.dp))
-                Column {
-                    val sec = zdt.second
-                    AnimatedNumber("%02d".format((sec + 59) % 60), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = faint)
-                    AnimatedNumber("%02d".format(sec), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = ink)
-                    AnimatedNumber("%02d".format((sec + 1) % 60), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = faint)
+                // Seconds reel level with the minutes: the one that just passed and the next fade, the current is bold.
+                Box(Modifier.height(DIGIT_ROW), contentAlignment = Alignment.CenterStart) {
+                    Column {
+                        val sec = zdt.second
+                        AnimatedNumber("%02d".format((sec + 59) % 60), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = faint)
+                        AnimatedNumber("%02d".format(sec), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = ink)
+                        AnimatedNumber("%02d".format((sec + 1) % 60), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = faint)
+                    }
                 }
             }
         }
 
-        Text(city.name, fontSize = 44.sp, fontWeight = FontWeight.Medium, color = ink, lineHeight = 48.sp, modifier = Modifier.padding(top = 10.dp))
+        Text(city.name, fontSize = 38.sp, fontWeight = FontWeight.Bold, color = ink, lineHeight = 42.sp, letterSpacing = (-1).sp, modifier = Modifier.padding(top = 14.dp))
         Text(
             city.zone.substringBefore('/', "") + (if ('/' in city.zone) " · " else "") + utcLabel(zdt.offset.totalSeconds),
             fontSize = 14.sp, color = ink.copy(alpha = 0.55f),
@@ -195,9 +200,16 @@ private fun UtcRuler(offsetHours: Float) {
         Row {
             for (h in -12..14) {
                 val near = kotlin.math.abs(h - offsetHours) < 0.5f
+                val tick = ink.copy(alpha = 0.25f)
                 Text(
                     utcLabel(h * 3600).replace("UTC ", "UTC").let { if (h == 0) "UTC 0" else it },
-                    modifier = Modifier.width(step).padding(top = 14.dp),
+                    modifier = Modifier.width(step).height(40.dp).padding(top = 2.dp).drawBehind {
+                        // Four ticks per hour, along the bottom of the cell.
+                        for (i in 0 until 4) {
+                            val x = size.width * (i + 0.5f) / 4f
+                            drawLine(tick, androidx.compose.ui.geometry.Offset(x, size.height - 10.dp.toPx()), androidx.compose.ui.geometry.Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                        }
+                    },
                     fontSize = 11.sp,
                     fontWeight = if (near) FontWeight.Bold else FontWeight.Normal,
                     color = if (near) ink else ink.copy(alpha = 0.35f),
@@ -206,7 +218,7 @@ private fun UtcRuler(offsetHours: Float) {
             }
         }
         // The marker: a thin red line down the strip with a dot on top, at the city's offset.
-        Box(Modifier.offset(x = markerX - 4.dp).width(8.dp).height(34.dp), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.offset(x = markerX - 4.dp).width(8.dp).height(40.dp), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.width(2.dp).fillMaxHeight().background(Color(0xFFE5483C)))
             Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFE5483C)))
         }

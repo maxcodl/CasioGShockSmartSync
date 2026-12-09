@@ -20,11 +20,11 @@ fun CardHeader(icon: ImageVector, title: String, modifier: Modifier = Modifier) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Icon(icon, null, tint = androidx.compose.material3.LocalContentColor.current, modifier = Modifier.size(20.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.75f)
         )
     }
 }
