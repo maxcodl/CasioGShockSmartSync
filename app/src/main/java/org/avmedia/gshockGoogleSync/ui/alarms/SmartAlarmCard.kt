@@ -1,5 +1,6 @@
 package org.avmedia.gshockGoogleSync.ui.alarms
 
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import AppSwitch
 import AppText
 import AppTextExtraLarge
@@ -62,7 +63,7 @@ fun SmartAlarmCard(ui: SmartAlarmUi, events: SmartAlarmEvents) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 AppTextExtraLarge(
                     text = alarm?.let { formatTime(it.hour, it.minute, context) } ?: "--:--",
-                    modifier = Modifier.padding(4.dp).then(if (can) Modifier.clickable { timeOpen = true } else Modifier),
+                    modifier = Modifier.padding(4.dp).then(if (can) Modifier.pressClickable { timeOpen = true } else Modifier),
                 )
                 Spacer(Modifier.width(8.dp))
                 AppText(text = "Smart alarm", modifier = Modifier.weight(1f))
@@ -74,7 +75,7 @@ fun SmartAlarmCard(ui: SmartAlarmUi, events: SmartAlarmEvents) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
-                    modifier = Modifier.weight(1f).then(if (can) Modifier.clickable { windowOpen = true } else Modifier),
+                    modifier = Modifier.weight(1f).then(if (can) Modifier.pressClickable { windowOpen = true } else Modifier),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AppText(text = "Wake window", fontSize = 14.sp)

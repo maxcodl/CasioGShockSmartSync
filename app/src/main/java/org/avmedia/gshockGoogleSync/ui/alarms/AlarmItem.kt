@@ -38,6 +38,7 @@ import org.avmedia.gshockGoogleSync.R
 import org.avmedia.gshockGoogleSync.di.ApplicationContextEntryPoint
 import org.avmedia.gshockGoogleSync.ui.common.AppCard
 import org.avmedia.gshockGoogleSync.ui.common.AppTimePicker
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import java.util.Date
 import java.util.Locale
 
@@ -50,12 +51,15 @@ fun AlarmItem(
     name : String? = null,
     isAlarmEnabled: Boolean = true,
     onToggleAlarm: (Boolean) -> Unit,
-    onTimeChanged: (Int, Int) -> Unit
+    onTimeChanged: (Int, Int) -> Unit,
+    /** Whatever carries this modifier drags the row (11: drag and drop). */
+    dragHandle: Modifier? = null,
 ) {
-    var isEnabled by remember { mutableStateOf(isAlarmEnabled) }
+    // The row shows what it is given, so it stays right when rows are sorted, dragged or undone.
+    val isEnabled = isAlarmEnabled
     var showTimePickerDialog by remember { mutableStateOf(false) }
-    var alarmHours by remember { mutableIntStateOf(hours) }
-    var alarmMinutes by remember { mutableIntStateOf(minutes) }
+    val alarmHours = hours
+    val alarmMinutes = minutes
 
     val localContext = LocalContext.current.applicationContext
     val appContext = remember {
@@ -69,8 +73,10 @@ fun AlarmItem(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
         padding = 0.dp,
-        containerColor = if (isEnabled) MaterialTheme.colorScheme.surfaceContainerHigh
-        else MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = org.avmedia.gshockGoogleSync.ui.common.animatedColor(
+            if (isEnabled) MaterialTheme.colorScheme.surfaceContainerHigh
+            else MaterialTheme.colorScheme.surfaceContainer
+        ),
     ) {
         Row(
             modifier = Modifier
@@ -82,20 +88,27 @@ fun AlarmItem(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { showTimePickerDialog = true },
+                    .pressClickable { showTimePickerDialog = true },
             ) {
                 val full = formatTime(alarmHours, alarmMinutes, appContext)
                 val parts = full.split(" ")
-                val timeColor = if (isEnabled) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.onSurfaceVariant
-                androidx.compose.material3.Text(
-                    text = androidx.compose.ui.text.buildAnnotatedString {
-                        withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 60.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal)) { append(parts[0]) }
-                        if (parts.size > 1) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)) { append(" " + parts[1]) }
-                    },
-                    maxLines = 1,
-                    color = timeColor,
+                val timeColor = org.avmedia.gshockGoogleSync.ui.common.animatedColor(
+                    if (isEnabled) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                // 03 Number counter: the digits roll to the new time.
+                Row(verticalAlignment = Alignment.Bottom) {
+                    org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
+                        parts[0], fontSize = 60.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, color = timeColor,
+                    )
+                    if (parts.size > 1) androidx.compose.material3.Text(
+                        " " + parts[1], fontSize = 24.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                        maxLines = 1, color = timeColor,
+                        modifier = Modifier.padding(bottom = 10.dp),
+                    )
+                }
                 val alarmName = if (name.isNullOrBlank()) stringResource(id = R.string.daily) else name
                 androidx.compose.material3.Text(
                     text = alarmName,
@@ -105,11 +118,16 @@ fun AlarmItem(
             }
             AppSwitch(
                 checked = isEnabled,
-                onCheckedChange = { checked ->
-                    isEnabled = checked
-                    onToggleAlarm(checked)
-                }
+                onCheckedChange = { checked -> onToggleAlarm(checked) }
             )
+            if (dragHandle != null) {
+                androidx.compose.material3.Icon(
+                    org.avmedia.gshockGoogleSync.ui.common.Sym.DragHandle,
+                    contentDescription = "Drag to reorder",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp).then(dragHandle),
+                )
+            }
         }
     }
 
@@ -122,9 +140,7 @@ fun AlarmItem(
             ) {
                 AppTimePicker(
                     onConfirm = { state ->
-                        alarmHours = state.hour
-                        alarmMinutes = state.minute
-                        onTimeChanged(alarmHours, alarmMinutes)
+                        onTimeChanged(state.hour, state.minute)
                         showTimePickerDialog = false
                     },
                     onDismiss = { showTimePickerDialog = false },

@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -38,29 +39,68 @@ fun segmentShape(index: Int, count: Int): androidx.compose.ui.graphics.Shape {
     )
 }
 
-@Composable
-fun AlarmList(alarmViewModel: AlarmViewModel = hiltViewModel()) {
-    val alarms by alarmViewModel.alarms.collectAsState()
+private data class AlarmRow(val id: Int, val alarm: org.avmedia.gshockapi.model.Alarm)
 
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-        alarms.forEachIndexed { index, alarm ->
-            key(index) {
-                ItemView {
-                    AlarmItem(
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(40.dp.card()),
-                        hours = alarm.hour,
-                        minutes = alarm.minute,
-                        isAlarmEnabled = alarm.enabled,
-                        name = alarm.name,
-                        onToggleAlarm = { isEnabled ->
-                            alarmViewModel.toggleAlarm(index, isEnabled)
-                        },
-                        onTimeChanged = { hours, minutes ->
-                            alarmViewModel.onTimeChanged(index, hours, minutes)
-                        }
-                    )
-                }
-            }
+/** The alarms as rows that can be dragged into a new order (10 + 11); [onReordered] fires when a drag ends. */
+@Composable
+fun AlarmList(alarmViewModel: AlarmViewModel = hiltViewModel(), onReordered: () -> Unit = {}) {
+    val alarms by alarmViewModel.alarms.collectAsState()
+    val ids by alarmViewModel.alarmIds.collectAsState()
+    val rows = remember(alarms, ids) { alarms.zip(ids) { alarm, id -> AlarmRow(id, alarm) } }
+
+    org.avmedia.gshockGoogleSync.ui.common.ReorderableColumn(
+        items = rows,
+        itemKey = { it.id },
+        onMove = alarmViewModel::moveAlarm,
+        onDragEnd = onReordered,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+    ) { row, index, handle, _ ->
+        ItemView {
+            AlarmItem(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(40.dp.card()),
+                hours = row.alarm.hour,
+                minutes = row.alarm.minute,
+                isAlarmEnabled = row.alarm.enabled,
+                name = row.alarm.name,
+                onToggleAlarm = { isEnabled ->
+                    alarmViewModel.toggleAlarm(index, isEnabled)
+                },
+                onTimeChanged = { hours, minutes ->
+                    alarmViewModel.onTimeChanged(index, hours, minutes)
+                },
+                dragHandle = handle,
+            )
+        }
+    }
+}
+
+/** Sort by time (the button opens to show its name while the alarms are out of order) and Undo (13). */
+@Composable
+private fun AlarmTools(alarmViewModel: AlarmViewModel, onSort: () -> Unit, onUndo: () -> Unit) {
+    val alarms by alarmViewModel.alarms.collectAsState()
+    val canUndo by alarmViewModel.canUndo.collectAsState()
+    val sorted = alarms.zipWithNext().all { (a, b) -> a.hour * 60 + a.minute <= b.hour * 60 + b.minute }
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    ) {
+        org.avmedia.gshockGoogleSync.ui.common.ExpandingButton(
+            icon = org.avmedia.gshockGoogleSync.ui.common.Sym.Schedule,
+            label = "Sort by time",
+            expanded = !sorted,
+            onClick = onSort,
+        )
+        androidx.compose.animation.AnimatedVisibility(
+            visible = canUndo,
+            enter = androidx.compose.animation.expandHorizontally() + androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.shrinkHorizontally() + androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
+        ) {
+            org.avmedia.gshockGoogleSync.ui.common.ExpandingButton(
+                icon = org.avmedia.gshockGoogleSync.ui.common.Sym.ArrowBack,
+                label = "Undo",
+                expanded = true,
+                onClick = onUndo,
+            )
         }
     }
 }
@@ -69,6 +109,17 @@ fun AlarmList(alarmViewModel: AlarmViewModel = hiltViewModel()) {
 fun AlarmsScreen(alarmViewModel: AlarmViewModel = hiltViewModel()) {
     val snackbarHostState = remember { SnackbarHostState() }
     val isModified by alarmViewModel.isModified.collectAsState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    // 13 Animated undo: after a drag or a sort, the snackbar offers Undo and the rows glide back.
+    val offerUndo: () -> Unit = offer@{
+        if (!alarmViewModel.canUndo.value) return@offer
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar("Alarms reordered", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Short)
+            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) alarmViewModel.undoReorder()
+        }
+    }
 
     // Show each one-time error message from the ViewModel (the send failed).
     LaunchedEffect(alarmViewModel) {
@@ -109,7 +160,12 @@ fun AlarmsScreen(alarmViewModel: AlarmViewModel = hiltViewModel()) {
             ) {
                 // The H5600 family's smart alarm, as its own card above the normal alarms.
                 if (smartAlarmShownFor(org.avmedia.gshockapi.WatchInfo.name)) SmartAlarmSection()
-                AlarmList()
+                AlarmTools(
+                    alarmViewModel,
+                    onSort = { alarmViewModel.sortAlarmsByTime(); offerUndo() },
+                    onUndo = { alarmViewModel.undoReorder() },
+                )
+                AlarmList(onReordered = offerUndo)
                 AlarmChimeSwitch(
                     onUpdate = { isChecked -> alarmViewModel.toggleHourlyChime(isChecked) }
                 )
@@ -125,7 +181,7 @@ fun AlarmsScreen(alarmViewModel: AlarmViewModel = hiltViewModel()) {
             )
             }
 
-            SnackbarHost(hostState = snackbarHostState)
+            SnackbarHost(hostState = snackbarHostState, modifier = Modifier.padding(bottom = if (floating) 92.dp else 0.dp))
         }
     }
 }

@@ -57,6 +57,60 @@ class AlarmViewModel @Inject constructor(
     private val _alarms = MutableStateFlow<List<Alarm>>(emptyList())
     val alarms: StateFlow<List<Alarm>> = _alarms.asStateFlow()
 
+    // A stable identity per row, so the screen can glide a row to its new place when the order changes.
+    private val _ids = MutableStateFlow<List<Int>>(emptyList())
+    val alarmIds: StateFlow<List<Int>> = _ids.asStateFlow()
+
+    // The order before the last move or sort, for Undo. Null when there is nothing to undo.
+    private val _canUndo = MutableStateFlow(false)
+    val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
+    private var undoSnapshot: Pair<List<Alarm>, List<Int>>? = null
+
+    private fun setAlarms(list: List<Alarm>) {
+        _alarms.value = list
+        _ids.value = list.indices.toList()
+        undoSnapshot = null
+        _canUndo.value = false
+    }
+
+    /** Puts [order] (indexes into the current rows) in place. Each slot keeps its hourly-chime flag. */
+    private fun reorder(order: List<Int>) {
+        val alarms = _alarms.value
+        val ids = _ids.value
+        if (order.size != alarms.size || order == alarms.indices.toList()) return
+        undoSnapshot = alarms to ids
+        _canUndo.value = true
+        _ids.value = order.map { ids[it] }
+        _alarms.value = order.mapIndexed { slot, from -> alarms[from].copy(hasHourlyChime = alarms[slot].hasHourlyChime) }
+        changes.update(_alarms.value)
+    }
+
+    /** Drags the alarm at [from] to row [to]. */
+    fun moveAlarm(from: Int, to: Int) {
+        val order = _alarms.value.indices.toMutableList()
+        if (from !in order.indices || to !in order.indices) return
+        order.add(to, order.removeAt(from))
+        // A drag is many small moves: Undo goes back to before the whole drag, so keep the first snapshot.
+        val keep = undoSnapshot
+        reorder(order)
+        if (keep != null) undoSnapshot = keep
+    }
+
+    /** Sorts the alarms by time of day, earliest first. */
+    fun sortAlarmsByTime() {
+        reorder(_alarms.value.indices.sortedWith(compareBy({ _alarms.value[it].hour }, { _alarms.value[it].minute })))
+    }
+
+    /** Puts the alarms back in the order they had before the last move or sort. */
+    fun undoReorder() {
+        val (alarms, ids) = undoSnapshot ?: return
+        undoSnapshot = null
+        _canUndo.value = false
+        _alarms.value = alarms
+        _ids.value = ids
+        changes.update(alarms)
+    }
+
     // Compares the alarms with the ones last read from, or sent to, the watch.
     private val changes = ChangeTracker<List<Alarm>>(ComponentId.ALARMS, sessionManager)
 
@@ -82,7 +136,7 @@ class AlarmViewModel @Inject constructor(
                 EventAction("AlarmsUpdated") {
                     val payload = ProgressEvents.getPayload("AlarmsUpdated") as? AlarmsWritten
                     if (payload != null) {
-                        _alarms.value = payload.alarms
+                        setAlarms(payload.alarms)
                         changes.setBaseline(payload.alarms.toList(), payload.alarms)
                     } else {
                         loadAlarms()
@@ -109,7 +163,7 @@ class AlarmViewModel @Inject constructor(
                 Alarm(18, 45, enabled = true, hasHourlyChime = true, name = "Evening walk"),
                 Alarm(22, 30, enabled = false, hasHourlyChime = true, name = "Sleep"),
             )
-            _alarms.value = demo
+            setAlarms(demo)
             changes.setBaseline(demo.toList(), demo)
             return
         }
@@ -134,7 +188,7 @@ class AlarmViewModel @Inject constructor(
                 alarmsFromWatch
             }
 
-            _alarms.value = newAlarms
+            setAlarms(newAlarms)
             changes.setBaseline(newAlarms.toList(), newAlarms)
             ProgressEvents.onNext("Alarms Loaded")
         }.onFailure {
@@ -143,6 +197,9 @@ class AlarmViewModel @Inject constructor(
     }
 
     private fun updateAlarm(index: Int, transform: (Alarm) -> Alarm) {
+        // A later edit makes Undo of an earlier reorder ambiguous, so it is dropped.
+        undoSnapshot = null
+        _canUndo.value = false
         _alarms.update { currentAlarms ->
             currentAlarms.mapIndexed { i, alarm ->
                 if (i == index) transform(alarm) else alarm
