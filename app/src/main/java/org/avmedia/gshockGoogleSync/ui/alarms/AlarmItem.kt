@@ -1,5 +1,7 @@
 package org.avmedia.gshockGoogleSync.ui.alarms
 
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.sp
 import AppSwitch
 import AppText
 import AppTextExtraLarge
@@ -42,6 +44,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlarmItem(
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.material3.MaterialTheme.shapes.medium,
     hours: Int = 12,
     minutes: Int = 0,
     name : String? = null,
@@ -63,34 +66,43 @@ fun AlarmItem(
     }
 
     AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(0.dp),
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        padding = 0.dp,
+        containerColor = if (isEnabled) MaterialTheme.colorScheme.surfaceContainerHigh
+        else MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
+                .padding(start = 28.dp, end = 24.dp, top = 24.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .clickable { showTimePickerDialog = true },
             ) {
-                AppTextExtraLarge(
-                    text = formatTime(alarmHours, alarmMinutes, appContext),
+                val full = formatTime(alarmHours, alarmMinutes, appContext)
+                val parts = full.split(" ")
+                val timeColor = if (isEnabled) MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.onSurfaceVariant
+                androidx.compose.material3.Text(
+                    text = androidx.compose.ui.text.buildAnnotatedString {
+                        withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 60.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal)) { append(parts[0]) }
+                        if (parts.size > 1) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)) { append(" " + parts[1]) }
+                    },
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .padding(4.dp)
-                        .clickable { showTimePickerDialog = true },
+                    color = timeColor,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
                 val alarmName = if (name.isNullOrBlank()) stringResource(id = R.string.daily) else name
-                AppText(text = alarmName)            }
+                androidx.compose.material3.Text(
+                    text = alarmName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             AppSwitch(
                 checked = isEnabled,
                 onCheckedChange = { checked ->

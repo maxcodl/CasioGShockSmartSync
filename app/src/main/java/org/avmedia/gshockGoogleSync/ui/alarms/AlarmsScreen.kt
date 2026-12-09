@@ -1,5 +1,7 @@
 package org.avmedia.gshockGoogleSync.ui.alarms
 
+import org.avmedia.gshockGoogleSync.theme.card
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,15 +27,27 @@ import org.avmedia.gshockGoogleSync.ui.common.ButtonsRow
 import org.avmedia.gshockGoogleSync.ui.common.ItemView
 import org.avmedia.gshockGoogleSync.ui.common.ScreenTitle
 
+fun segmentShape(index: Int, count: Int): androidx.compose.ui.graphics.Shape {
+    val big = 28.dp.card()
+    val small = 6.dp.card()
+    return androidx.compose.foundation.shape.RoundedCornerShape(
+        topStart = if (index == 0) big else small,
+        topEnd = if (index == 0) big else small,
+        bottomStart = if (index == count - 1) big else small,
+        bottomEnd = if (index == count - 1) big else small,
+    )
+}
+
 @Composable
 fun AlarmList(alarmViewModel: AlarmViewModel = hiltViewModel()) {
     val alarms by alarmViewModel.alarms.collectAsState()
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
         alarms.forEachIndexed { index, alarm ->
             key(index) {
                 ItemView {
                     AlarmItem(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(40.dp.card()),
                         hours = alarm.hour,
                         minutes = alarm.minute,
                         isAlarmEnabled = alarm.enabled,
@@ -71,20 +85,7 @@ fun AlarmsScreen(alarmViewModel: AlarmViewModel = hiltViewModel()) {
                 modifier = Modifier
             )
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .fillMaxWidth()
-            ) {
-                // The H5600 family's smart alarm, as its own card above the normal alarms.
-                if (smartAlarmShownFor(org.avmedia.gshockapi.WatchInfo.name)) SmartAlarmSection()
-                AlarmList()
-                AlarmChimeSwitch(
-                    onUpdate = { isChecked -> alarmViewModel.toggleHourlyChime(isChecked) }
-                )
-            }
-
+            val floating = org.avmedia.gshockGoogleSync.ui.common.LocalNavFloating.current
             val buttons =
                 listOf(
                     ButtonData(
@@ -98,10 +99,31 @@ fun AlarmsScreen(alarmViewModel: AlarmViewModel = hiltViewModel()) {
                     )
                 )
 
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+            ) {
+                // The H5600 family's smart alarm, as its own card above the normal alarms.
+                if (smartAlarmShownFor(org.avmedia.gshockapi.WatchInfo.name)) SmartAlarmSection()
+                AlarmList()
+                AlarmChimeSwitch(
+                    onUpdate = { isChecked -> alarmViewModel.toggleHourlyChime(isChecked) }
+                )
+                if (floating) {
+                    ButtonsRow(buttons = buttons, modifier = Modifier.fillMaxWidth())
+                    org.avmedia.gshockGoogleSync.ui.common.BottomInsetSpacer()
+                }
+            }
+            if (!floating) {
             ButtonsRow(
                 buttons = buttons,
                 modifier = Modifier.fillMaxWidth()
             )
+            }
 
             SnackbarHost(hostState = snackbarHostState)
         }

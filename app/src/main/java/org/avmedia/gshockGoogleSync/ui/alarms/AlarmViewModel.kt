@@ -101,6 +101,18 @@ class AlarmViewModel @Inject constructor(
     }
 
     private suspend fun fetchAndApplyAlarms() {
+        if (org.avmedia.gshockGoogleSync.session.DemoMode.isDemo(sessionManager.sessionState.value.watch.address)) {
+            val demo = listOf(
+                Alarm(6, 30, enabled = true, hasHourlyChime = true, name = "Wake up"),
+                Alarm(7, 15, enabled = false, hasHourlyChime = true, name = "Gym"),
+                Alarm(12, 30, enabled = true, hasHourlyChime = true, name = "Lunch"),
+                Alarm(18, 45, enabled = true, hasHourlyChime = true, name = "Evening walk"),
+                Alarm(22, 30, enabled = false, hasHourlyChime = true, name = "Sleep"),
+            )
+            _alarms.value = demo
+            changes.setBaseline(demo.toList(), demo)
+            return
+        }
         runCatching {
             alarmNameStorage.load()
 
