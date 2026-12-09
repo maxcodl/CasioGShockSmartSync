@@ -22,6 +22,7 @@ object Sym {
     val Wallpaper: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.sym_wallpaper_f)
     val Vibration: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.sym_vibration_f)
     val Tune: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.sym_tune_f)
+    val DragHandle: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.sym_drag_handle_f)
     val Translate: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.sym_translate_f)
     val TouchApp: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.sym_touch_app_f)
     val Thermostat: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.sym_thermostat_f)
