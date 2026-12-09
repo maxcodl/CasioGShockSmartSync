@@ -1,5 +1,6 @@
 package org.avmedia.gshockGoogleSync.ui.time
 
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import org.avmedia.gshockGoogleSync.ui.common.Sym
 
 import androidx.compose.foundation.layout.size
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import org.avmedia.gshockGoogleSync.ui.common.IconButton
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import org.avmedia.gshockGoogleSync.ui.common.WatchFeature
 fun TimeScreen(
     onOpenWatchList: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onNavigate: (String) -> Unit = {},
     timeViewModel: TimeViewModel = hiltViewModel(),
 ) {
     val state by timeViewModel.state.collectAsState()
@@ -51,6 +53,10 @@ fun TimeScreen(
                     .padding(horizontal = 6.dp),
             ) {
                 TimeTitleRow(onOpenWatchList, onOpenProfile)
+                HomeHero(
+                    onSyncTime = { timeViewModel.onAction(TimeAction.SendTimeToWatch) },
+                    onNavigate = onNavigate,
+                )
                 // The stored values are on screen; the watch's come in the background. Until the watch confirmed
                 // them they stay marked (and dimmed): "updating" while it is asked, else their age.
                 val mark = HomeSnapshotStore.mark(state, System.currentTimeMillis())
@@ -64,6 +70,8 @@ fun TimeScreen(
                 val dim = Modifier.alpha(if (state.fromStore) STORED_ALPHA else 1f)
 
                 WatchNameView(modifier = dim.fillMaxWidth())
+
+                WorldClockView(Modifier.fillMaxWidth())
 
                 LocalTimeView(
                     Modifier
@@ -113,7 +121,7 @@ internal fun TimeTitleRow(onOpenWatchList: () -> Unit, onOpenProfile: () -> Unit
             }
             org.avmedia.gshockGoogleSync.ui.profile.ProfileAvatar(
                 size = 40.dp,
-                modifier = Modifier.clickable(onClick = onOpenProfile),
+                modifier = Modifier.pressClickable(onClick = onOpenProfile),
             )
         }
     }

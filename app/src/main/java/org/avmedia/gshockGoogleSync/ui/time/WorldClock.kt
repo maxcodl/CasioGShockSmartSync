@@ -1,0 +1,204 @@
+package org.avmedia.gshockGoogleSync.ui.time
+
+import android.text.format.DateFormat
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import org.avmedia.gshockGoogleSync.theme.card
+import org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber
+import org.avmedia.gshockGoogleSync.ui.common.SingleChoice
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+import org.avmedia.gshockGoogleSync.ui.common.animatedColor
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private data class City(val name: String, val zone: String)
+
+private val MORE_CITIES = listOf(
+    City("London", "Europe/London"),
+    City("Paris", "Europe/Paris"),
+    City("New York", "America/New_York"),
+    City("Los Angeles", "America/Los_Angeles"),
+    City("Tokyo", "Asia/Tokyo"),
+)
+
+private val BIG = TextStyle(
+    lineHeight = 116.sp,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+)
+
+/** UTC offset as the design writes it: "UTC 0", "UTC +1", "UTC -8", "UTC +5:30". */
+private fun utcLabel(totalSeconds: Int): String {
+    if (totalSeconds == 0) return "UTC 0"
+    val sign = if (totalSeconds > 0) "+" else "-"
+    val abs = kotlin.math.abs(totalSeconds)
+    val h = abs / 3600
+    val m = abs % 3600 / 60
+    return "UTC $sign$h" + if (m != 0) ":%02d".format(m) else ""
+}
+
+/**
+ * A big world clock: the hour and minute stacked huge, the date and a rolling seconds reel beside them, the city
+ * below, a grid of other cities (tap one to show it big), and a UTC ruler with a marker that slides to the city.
+ */
+@Composable
+fun WorldClockView(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val local = remember { ZoneId.systemDefault() }
+    val cities = remember {
+        listOf(City(local.id.substringAfterLast('/').replace('_', ' '), local.id)) + MORE_CITIES.filter { it.zone != local.id }
+    }
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    var is24 by rememberSaveable { mutableStateOf(DateFormat.is24HourFormat(context)) }
+    val now by produceState(Instant.now()) {
+        while (true) {
+            value = Instant.now()
+            delay(1000L - System.currentTimeMillis() % 1000L)
+        }
+    }
+
+    val city = cities[selected]
+    val zdt = now.atZone(ZoneId.of(city.zone))
+    val ink = MaterialTheme.colorScheme.onBackground
+    val faint = ink.copy(alpha = 0.3f)
+
+    Column(modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.inverseSurface), contentAlignment = Alignment.Center) {
+                Icon(Sym.Schedule, null, tint = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.size(22.dp))
+            }
+            SingleChoice(listOf("12h", "24h"), if (is24) 1 else 0) { is24 = it == 1 }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+            Column {
+                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh")), style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = ink)
+                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern("mm")), style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = ink)
+            }
+            Column(Modifier.padding(start = 16.dp, top = 12.dp)) {
+                Text(zdt.format(DateTimeFormatter.ofPattern("EEE,")), fontSize = 26.sp, fontWeight = FontWeight.Medium, color = ink)
+                Text(zdt.format(DateTimeFormatter.ofPattern("d MMM")), fontSize = 26.sp, fontWeight = FontWeight.Medium, color = ink)
+                if (!is24) Text(zdt.format(DateTimeFormatter.ofPattern("a")), fontSize = 18.sp, color = faint.copy(alpha = 0.6f))
+                Spacer(Modifier.height(36.dp))
+                // The seconds reel: the one that just passed and the next one fade, the current one is bold.
+                val sec = zdt.second
+                AnimatedNumber("%02d".format((sec + 59) % 60), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = faint)
+                AnimatedNumber("%02d".format(sec), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = ink)
+                AnimatedNumber("%02d".format((sec + 1) % 60), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = faint)
+            }
+        }
+
+        Text(city.name, fontSize = 44.sp, fontWeight = FontWeight.Medium, color = ink, lineHeight = 48.sp, modifier = Modifier.padding(top = 10.dp))
+        Text(
+            city.zone.substringBefore('/', "") + (if ('/' in city.zone) " · " else "") + utcLabel(zdt.offset.totalSeconds),
+            fontSize = 14.sp, color = ink.copy(alpha = 0.55f),
+        )
+
+        Spacer(Modifier.height(16.dp))
+        cities.chunked(2).forEachIndexed { row, pair ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEachIndexed { col, c ->
+                    val index = row * 2 + col
+                    CityCard(c, now, is24, selected = index == selected, modifier = Modifier.weight(1f)) { selected = index }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+
+        UtcRuler(offsetHours = zdt.offset.totalSeconds / 3600f)
+    }
+}
+
+@Composable
+private fun CityCard(city: City, now: Instant, is24: Boolean, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val z = now.atZone(ZoneId.of(city.zone))
+    val bg = animatedColor(if (selected) MaterialTheme.colorScheme.inverseSurface else MaterialTheme.colorScheme.surfaceContainerHigh)
+    val fg = animatedColor(if (selected) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onSurface)
+    val day = z.hour in 6..17
+    Column(
+        modifier
+            .clip(RoundedCornerShape(28.dp.card()))
+            .background(bg)
+            .pressClickable(onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(city.name, fontSize = 15.sp, color = fg, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+            Text(utcLabel(z.offset.totalSeconds), fontSize = 11.sp, color = fg.copy(alpha = 0.55f), maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+        }
+        Text(if (day) "Day ☀️" else "Night 🌙", fontSize = 12.sp, color = fg.copy(alpha = 0.6f), modifier = Modifier.padding(top = 22.dp))
+        AnimatedNumber(
+            z.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm:ss" else "hh:mm:ss")),
+            fontSize = 26.sp, fontWeight = FontWeight.Medium, color = fg,
+        )
+    }
+}
+
+/** UTC -12 … +14 as a strip; the red marker slides to [offsetHours] and the strip scrolls to keep it in view. */
+@Composable
+private fun UtcRuler(offsetHours: Float) {
+    val step = 72.dp
+    val scroll = rememberScrollState()
+    val px = with(LocalDensity.current) { step.toPx() }
+    val mid = with(LocalDensity.current) { 160.dp.toPx() }
+    LaunchedEffect(offsetHours) { scroll.animateScrollTo(((offsetHours + 12f) * px + px / 2f - mid).toInt().coerceAtLeast(0)) }
+    val markerX by animateDpAsState(step * (offsetHours + 12f) + step / 2f, spring(dampingRatio = 0.75f, stiffness = 300f), label = "utc")
+    val ink = MaterialTheme.colorScheme.onBackground
+    Box(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(top = 8.dp)) {
+        Row {
+            for (h in -12..14) {
+                val near = kotlin.math.abs(h - offsetHours) < 0.5f
+                Text(
+                    utcLabel(h * 3600).replace("UTC ", "UTC").let { if (h == 0) "UTC 0" else it },
+                    modifier = Modifier.width(step).padding(top = 14.dp),
+                    fontSize = 11.sp,
+                    fontWeight = if (near) FontWeight.Bold else FontWeight.Normal,
+                    color = if (near) ink else ink.copy(alpha = 0.35f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
+        Box(Modifier.offset(x = markerX - 1.dp).width(2.dp).height(12.dp).background(Color(0xFFE5483C)))
+    }
+}
