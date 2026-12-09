@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Soft drop shadow -->
+    <path android:pathData="M40,29L68,29L80,41L80,69L68,81L40,81L28,69L28,41Z" android:fillColor="#33000000"/>
+    <!-- Case -->
+    <path android:pathData="M39,25L69,25L83,39L83,69L69,83L39,83L25,69L25,39Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="25" android:startY="25" android:endX="83" android:endY="83">
+                <item android:offset="0" android:color="#FF3A3A48"/>
+                <item android:offset="1" android:color="#FF0E0E14"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Bezel highlight -->
+    <path android:pathData="M39.6,27.5L68.4,27.5L80.5,39.6L80.5,68.4L68.4,80.5L39.6,80.5L27.5,68.4L27.5,39.6Z" android:strokeColor="#44FFFFFF" android:strokeWidth="0.8"/>
+    <!-- LCD -->
+    <path android:pathData="M37,36L71,36Q74,36 74,39L74,69Q74,72 71,72L37,72Q34,72 34,69L34,39Q34,36 37,36Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="34" android:startY="36" android:endX="74" android:endY="72">
+                <item android:offset="0" android:color="#FFF4F3FF"/>
+                <item android:offset="1" android:color="#FFD9D4F5"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M41.5,47.5L41.5,45.0M47.0,47.5L47.0,43.2M52.5,47.5L52.5,41.6M58.0,47.5L58.0,43.8M63.5,47.5L63.5,41.8M69.0,47.5L69.0,40.2" android:strokeColor="#FF4F2BC4" android:strokeWidth="3.4"/>
+    <path android:pathData="M44.0,53.8L44.0,58.2M44.0,59.8L44.0,64.2M48.4,53.0L51.8,53.0M52.6,53.8L52.6,58.2M52.6,59.8L52.6,64.2M48.4,65.0L51.8,65.0M47.6,59.8L47.6,64.2M47.6,53.8L47.6,58.2M61.0,53.0L64.4,53.0M60.2,53.8L60.2,58.2M61.0,59.0L64.4,59.0M65.2,59.8L65.2,64.2M61.0,65.0L64.4,65.0M69.6,53.0L73.0,53.0M73.8,53.8L73.8,58.2M73.8,59.8L73.8,64.2M69.6,65.0L73.0,65.0M68.8,59.8L68.8,64.2M68.8,53.8L68.8,58.2M69.6,59.0L73.0,59.0" android:strokeColor="#FF15101F" android:strokeWidth="2.4" android:strokeLineCap="round"/>
+    <path android:pathData="M56.6,56.6L56.6,56.7M56.6,61.3L56.6,61.4" android:strokeColor="#FF15101F" android:strokeWidth="2.4" android:strokeLineCap="round"/>
+    <!-- Side buttons -->
+    <path android:pathData="M83.5,47L86,47L86,55L83.5,55Z" android:fillColor="#FFB9B6C8"/>
+    <path android:pathData="M22,47L24.5,47L24.5,55L22,55Z" android:fillColor="#FFB9B6C8"/>
+</vector>
