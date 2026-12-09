@@ -59,6 +59,17 @@ import org.avmedia.gshockGoogleSync.voice.VoiceNavigation
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 
+private val NAV_SLIDE = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.9f, stiffness = 500f)
+
+private val TAB_ORDER = listOf(Screens.Time.route, Screens.Health.route, Screens.Alarms.route, Screens.Events.route, Screens.Actions.route, Screens.Profile.route)
+
+/** +1 when moving to a tab on the right, -1 to one on the left, 0 when either end is not a tab. */
+private fun androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.tabDirection(): Int {
+    val from = TAB_ORDER.indexOf(initialState.destination.route)
+    val to = TAB_ORDER.indexOf(targetState.destination.route)
+    return if (from < 0 || to < 0 || from == to) 0 else if (to > from) 1 else -1
+}
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BottomNavigationBarWithPermissions(
@@ -170,10 +181,8 @@ fun BottomNavigationBarWithPermissions(
                                 Text(navigationItem.label)
                             },
                             icon = {
-                                org.avmedia.gshockGoogleSync.ui.common.PopIcon(
+                                org.avmedia.gshockGoogleSync.ui.common.MorphIcon(
                                     if (isSelected) navigationItem.selectedIcon else navigationItem.icon,
-                                    isSelected,
-                                    androidx.compose.material3.LocalContentColor.current,
                                     navigationItem.label,
                                 )
                             },
@@ -218,16 +227,19 @@ fun BottomNavigationBarWithPermissions(
         NavHost(
             navController = navController,
             startDestination = Screens.Time.route,
-            enterTransition = { androidx.compose.animation.fadeIn(org.avmedia.gshockGoogleSync.ui.common.tw(350, 100)) + androidx.compose.animation.scaleIn(org.avmedia.gshockGoogleSync.ui.common.tw(450, 50), initialScale = 0.94f) },
-            exitTransition = { androidx.compose.animation.fadeOut(org.avmedia.gshockGoogleSync.ui.common.tw(200)) + androidx.compose.animation.scaleOut(org.avmedia.gshockGoogleSync.ui.common.tw(300), targetScale = 0.94f) },
-            popEnterTransition = { androidx.compose.animation.fadeIn(org.avmedia.gshockGoogleSync.ui.common.tw(350, 100)) + androidx.compose.animation.scaleIn(org.avmedia.gshockGoogleSync.ui.common.tw(450, 50), initialScale = 0.94f) },
-            popExitTransition = { androidx.compose.animation.fadeOut(org.avmedia.gshockGoogleSync.ui.common.tw(200)) + androidx.compose.animation.scaleOut(org.avmedia.gshockGoogleSync.ui.common.tw(300), targetScale = 0.94f) },
+            // 09 Slide direction: a tab further right slides in from the right, a tab to the left from the left;
+            // opening a sub-screen slides in from the right, going back slides in from the left.
+            enterTransition = { val d = tabDirection().takeIf { it != 0 } ?: 1; androidx.compose.animation.slideInHorizontally(NAV_SLIDE) { it * d / 4 } + androidx.compose.animation.fadeIn(org.avmedia.gshockGoogleSync.ui.common.tw(300, 60)) },
+            exitTransition = { val d = tabDirection().takeIf { it != 0 } ?: 1; androidx.compose.animation.slideOutHorizontally(NAV_SLIDE) { -it * d / 4 } + androidx.compose.animation.fadeOut(org.avmedia.gshockGoogleSync.ui.common.tw(180)) },
+            popEnterTransition = { val d = tabDirection().takeIf { it != 0 } ?: -1; androidx.compose.animation.slideInHorizontally(NAV_SLIDE) { it * d / 4 } + androidx.compose.animation.fadeIn(org.avmedia.gshockGoogleSync.ui.common.tw(300, 60)) },
+            popExitTransition = { val d = tabDirection().takeIf { it != 0 } ?: -1; androidx.compose.animation.slideOutHorizontally(NAV_SLIDE) { -it * d / 4 } + androidx.compose.animation.fadeOut(org.avmedia.gshockGoogleSync.ui.common.tw(180)) },
             modifier = Modifier
                 .padding(contentPadding)
                 .then(if (floating && org.avmedia.gshockGoogleSync.theme.ThemePrefs.liquidGlass) Modifier.layerBackdrop(navBackdrop) else Modifier)
         ) {
             composable(Screens.Time.route) {
-                TimeScreen(onOpenWatchList = onOpenWatchList, onOpenProfile = { navController.navigate(Screens.Profile.route) })
+                TimeScreen(onOpenWatchList = onOpenWatchList, onOpenProfile = { navController.navigate(Screens.Profile.route) },
+                    onNavigate = { route -> navController.navigate(route) { launchSingleTop = true; restoreState = true } })
             }
             composable(Screens.Profile.route) {
                 org.avmedia.gshockGoogleSync.ui.profile.ProfileScreen(onOpenSettings = { navController.navigate(Screens.Settings.route) })

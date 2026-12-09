@@ -18,6 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawBehind
+import org.avmedia.gshockGoogleSync.ui.common.magnetic
+import org.avmedia.gshockGoogleSync.ui.common.pressScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,38 +103,57 @@ fun FloatingNavBar(
             shadowElevation = if (backdrop != null) 0.dp else 8.dp,
             modifier = barModifier.fillMaxWidth().height(68.dp),
         ) {
+            // 02 Tab indicator: one pill slides between the tabs (stretching a little as it goes).
+            val selectedIndex = items.indexOfFirst { it.route == selectedRoute }
+            val slide = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.7f, stiffness = 380f)
+            val pillX by androidx.compose.animation.core.animateFloatAsState(selectedIndex.coerceAtLeast(0).toFloat(), slide, label = "tab")
+            val pillAlpha by androidx.compose.animation.core.animateFloatAsState(if (selectedIndex >= 0) 1f else 0f, label = "tabAlpha")
+            val pillColor = MaterialTheme.colorScheme.primaryContainer
+            val pillCorner = (ThemePrefs.navCorners - 6f).coerceAtLeast(4f)
             Row(
-                modifier = Modifier.padding(6.dp),
+                modifier = Modifier
+                    .padding(6.dp)
+                    .drawBehind {
+                        val gap = 4.dp.toPx()
+                        val w = (size.width - gap * (items.size - 1)) / items.size
+                        drawRoundRect(
+                            pillColor.copy(alpha = pillAlpha),
+                            topLeft = androidx.compose.ui.geometry.Offset(pillX * (w + gap), 0f),
+                            size = androidx.compose.ui.geometry.Size(w, size.height),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(pillCorner.dp.toPx()),
+                        )
+                    },
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.forEach { item ->
                     val selected = item.route == selectedRoute
+                    val source = remember { MutableInteractionSource() }
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .height(56.dp)
-                            .clip(RoundedCornerShape((ThemePrefs.navCorners - 6f).coerceAtLeast(4f).dp))
-                            .background(org.avmedia.gshockGoogleSync.ui.common.animatedColor(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent))
+                            .magnetic()
+                            .pressScale(source, 0.9f)
+                            .clip(RoundedCornerShape(pillCorner.dp))
                             .clickable(
-                                interactionSource = MutableInteractionSource(),
+                                interactionSource = source,
                                 indication = null,
                             ) { onSelect(item) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        org.avmedia.gshockGoogleSync.ui.common.PopIcon(
+                        org.avmedia.gshockGoogleSync.ui.common.MorphIcon(
                             if (selected) item.selectedIcon else item.icon,
-                            selected,
-                            org.avmedia.gshockGoogleSync.ui.common.animatedColor(if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant),
                             item.label,
                             Modifier.size(24.dp),
+                            org.avmedia.gshockGoogleSync.ui.common.animatedColor(if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant),
                         )
                         Text(
                             item.label,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = org.avmedia.gshockGoogleSync.ui.common.animatedColor(if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant),
                         )
                     }
                 }
