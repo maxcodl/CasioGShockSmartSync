@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -25,8 +26,8 @@ fun RealTimeClock(modifier: Modifier = Modifier, offsetMs: Long = 0L) {
     }
 
     // Display the current time
-    AppTextExtraLarge(
-        text = currentTime,
+    org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
+        text = currentTime, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = modifier
     )
 }

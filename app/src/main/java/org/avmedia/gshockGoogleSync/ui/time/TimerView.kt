@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.avmedia.gshockGoogleSync.R
@@ -114,8 +115,8 @@ fun TimerView(
 
 @Composable
 fun TimerTimeView(modifier: Modifier = Modifier, timeText: String) {
-    AppTextExtraLarge(
-        text = timeText,
+    org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
+        text = timeText, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = modifier,
     )
 }

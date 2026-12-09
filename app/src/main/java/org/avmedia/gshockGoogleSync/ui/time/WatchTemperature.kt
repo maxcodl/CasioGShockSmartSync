@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -89,8 +90,8 @@ fun WatchTemperatureContent(
         }
     }
 
-    AppText(
-        text = temperatureText,
+    org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
+        text = temperatureText, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.alpha(if (isHighTemp) alpha else 1f)
     )
 }

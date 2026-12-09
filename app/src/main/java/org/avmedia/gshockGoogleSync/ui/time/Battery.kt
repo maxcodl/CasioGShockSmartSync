@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.avmedia.gshockGoogleSync.R
 import org.avmedia.gshockGoogleSync.ui.common.LocalWatchFeatureManager
@@ -46,7 +47,7 @@ fun BatteryIcon(level: Int) {
     val batteryLevel = level.coerceIn(0, 100)
     Row(verticalAlignment = Alignment.CenterVertically) {
         BatteryCanvas(batteryLevel)
-        AppText(text = "$batteryLevel%", modifier = Modifier.padding(start = 6.dp))
+        org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber("$batteryLevel%", modifier = Modifier.padding(start = 6.dp), fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground)
     }
 }
 
