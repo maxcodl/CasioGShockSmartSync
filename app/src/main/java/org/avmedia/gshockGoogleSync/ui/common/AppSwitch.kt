@@ -1,4 +1,7 @@
+import org.avmedia.gshockGoogleSync.ui.common.Sym
 import androidx.compose.material3.Switch
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
@@ -25,6 +28,14 @@ fun AppSwitch(
         modifier = modifier,
         enabled = enabled,
         colors = colors,
-        thumbContent = thumbContent
+        thumbContent = thumbContent ?: if (checked) {
+            {
+                androidx.compose.material3.Icon(
+                    Sym.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                )
+            }
+        } else null
     )
 }

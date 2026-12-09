@@ -13,12 +13,12 @@ fun AppTextExtraLarge(
     textAlign: TextAlign? = null,
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Ellipsis,
-    fontWeight: FontWeight = FontWeight.Normal
+    fontWeight: FontWeight = FontWeight.Medium
 ) {
     Text(
         text = text,
         modifier = modifier,
-        fontSize = 36.sp,
+        fontSize = 40.sp,
         fontWeight = fontWeight,
         textAlign = textAlign,
         maxLines = maxLines,

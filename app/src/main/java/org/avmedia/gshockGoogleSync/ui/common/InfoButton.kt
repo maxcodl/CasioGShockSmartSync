@@ -40,7 +40,7 @@ fun InfoButton(
         modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
     ) {
         Icon(
-            imageVector = Icons.Outlined.Info,
+            imageVector = Sym.Info,
             contentDescription = "Info",
             tint = iconTint,
             modifier = Modifier.size(iconSize.coerceAtMost(24.dp))

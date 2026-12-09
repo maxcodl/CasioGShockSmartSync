@@ -14,17 +14,19 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
-    padding: Dp = 2.dp,
-    elevation: Dp = 4.dp,
+    padding: Dp = 6.dp,
+    elevation: Dp = 0.dp,
     borderWidth: Dp = 0.dp,
     borderColor: Color = Color.Transparent,
-    containerColor: Color = if (androidx.compose.foundation.isSystemInDarkTheme()) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    shape: androidx.compose.ui.graphics.Shape = MaterialTheme.shapes.medium,
     content: @Composable () -> Unit,
 ) {
+    val grouped = LocalGrouped.current
     Card(
-        modifier = modifier.padding(padding),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        modifier = if (grouped) modifier else modifier.padding(padding),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = if (grouped) Color.Transparent else containerColor),
         elevation = CardDefaults.cardElevation(elevation),
         border = if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null
     ) {

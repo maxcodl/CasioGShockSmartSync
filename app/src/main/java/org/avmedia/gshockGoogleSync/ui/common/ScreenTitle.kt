@@ -14,14 +14,15 @@ fun ScreenTitle(
     text: String,
     modifier: Modifier
 ) {
-    val defaultModifier = Modifier
-        .fillMaxWidth()
-        .padding(2.dp)
-
-    AppText(
+    androidx.compose.material3.Text(
         text = text,
-        fontSize = 24.sp,
-        modifier = defaultModifier.then(modifier),
-        textAlign = TextAlign.Center
+        style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp)
+            .then(modifier),
+        textAlign = TextAlign.Start
     )
 }

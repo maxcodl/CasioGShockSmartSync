@@ -49,7 +49,7 @@ fun AppSubScreen(
                     title = { AppText(text = title, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.navigate_up))
+                            Icon(Sym.ArrowBack, contentDescription = stringResource(id = R.string.navigate_up))
                         }
                     },
                     actions = actions,

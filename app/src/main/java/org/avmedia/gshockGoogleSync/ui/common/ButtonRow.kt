@@ -26,8 +26,8 @@ fun ButtonsRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = rowPadding.dp),
-        horizontalArrangement = horizontalArrangement,
+            .padding(horizontal = 18.dp, vertical = rowPadding.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = verticalAlignment
     ) {
         buttons.forEach { buttonData ->
@@ -36,6 +36,7 @@ fun ButtonsRow(
                 onClick = buttonData.onClick,
                 enabled = buttonData.enabled,
                 modifier = Modifier
+                    .weight(1f)
                     .padding(vertical = buttonSpacing.dp)
             )
         }
