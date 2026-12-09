@@ -160,7 +160,12 @@ fun AlarmsScreen(alarmViewModel: AlarmViewModel = hiltViewModel()) {
             ) {
                 // The H5600 family's smart alarm, as its own card above the normal alarms.
                 if (smartAlarmShownFor(org.avmedia.gshockapi.WatchInfo.name)) SmartAlarmSection()
-                AlarmTools(
+                AlarmArc(Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
+                // The tools only show when there is something to do: sort when out of order, undo after a change.
+                val allAlarms by alarmViewModel.alarms.collectAsState()
+                val outOfOrder = !allAlarms.zipWithNext().all { (a, b) -> a.hour * 60 + a.minute <= b.hour * 60 + b.minute }
+                val undoable by alarmViewModel.canUndo.collectAsState()
+                if (outOfOrder || undoable) AlarmTools(
                     alarmViewModel,
                     onSort = { alarmViewModel.sortAlarmsByTime(); offerUndo() },
                     onUndo = { alarmViewModel.undoReorder() },
