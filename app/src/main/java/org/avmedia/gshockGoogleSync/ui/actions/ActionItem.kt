@@ -1,5 +1,6 @@
 package org.avmedia.gshockGoogleSync.ui.actions
 
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import org.avmedia.gshockGoogleSync.ui.common.Sym
 
 import androidx.compose.foundation.clickable
@@ -15,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import org.avmedia.gshockGoogleSync.ui.common.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,7 +47,7 @@ fun ActionItem(
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
         org.avmedia.gshockGoogleSync.ui.common.SettingRow(
-            modifier = Modifier.clickable { onEnabledChange(!isEnabled) },
+            modifier = Modifier.pressClickable { onEnabledChange(!isEnabled) },
             title = title,
             info = infoText,
             leading = {

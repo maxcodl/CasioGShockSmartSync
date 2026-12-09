@@ -1,5 +1,6 @@
 package org.avmedia.gshockGoogleSync.ui.watchhealth
 
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import AppSwitch
 import AppText
 import AppTextLarge
@@ -21,7 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import org.avmedia.gshockGoogleSync.ui.common.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +58,7 @@ fun ValueRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .alpha(if (enabled) 1f else 0.5f)
-                    .then(if (enabled && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                    .then(if (enabled && onClick != null) Modifier.pressClickable(onClick = onClick) else Modifier)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,

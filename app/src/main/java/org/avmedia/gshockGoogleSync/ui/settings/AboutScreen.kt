@@ -1,5 +1,6 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import org.avmedia.gshockGoogleSync.ui.common.Sym
 
 import AppText
@@ -70,7 +71,7 @@ private fun LinkRow(icon: ImageVector, title: String, summary: String, onClick: 
     org.avmedia.gshockGoogleSync.ui.common.SettingRow(
         title = title,
         leading = org.avmedia.gshockGoogleSync.ui.common.rowIcon(icon),
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.pressClickable(onClick = onClick),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

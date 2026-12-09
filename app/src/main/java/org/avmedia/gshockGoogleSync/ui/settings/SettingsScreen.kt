@@ -76,7 +76,7 @@ fun SettingsScreen(
                     ScreenTitle(stringResource(id = R.string.settings), Modifier)
                 } else {
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.IconButton(onClick = onBack) { Icon(Sym.ArrowBack, "Back") }
+                        org.avmedia.gshockGoogleSync.ui.common.IconButton(onClick = onBack) { Icon(Sym.ArrowBack, "Back") }
                         Text(stringResource(id = R.string.settings), style = MaterialTheme.typography.headlineLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                     }
                 }
@@ -197,7 +197,7 @@ fun BottomRow(modifier: Modifier, settingsViewModel: SettingsViewModel = hiltVie
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (hasWatchSettings) {
-                    androidx.compose.material3.FilledTonalButton(
+                    org.avmedia.gshockGoogleSync.ui.common.FilledTonalButton(
                         onClick = settingsViewModel::setSmartDefaults,
                         modifier = Modifier.weight(1f).height(56.dp),
                         shapes = org.avmedia.gshockGoogleSync.theme.buttonShapes(),

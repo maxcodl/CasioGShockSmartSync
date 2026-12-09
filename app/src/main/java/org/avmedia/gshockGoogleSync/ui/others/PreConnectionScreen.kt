@@ -292,7 +292,7 @@ fun PreConnectionScreen(
                         )
 
                         if (watchSwitch == null) {
-                            androidx.compose.material3.FilledTonalButton(
+                            org.avmedia.gshockGoogleSync.ui.common.FilledTonalButton(
                                 onClick = { ptrConnectionViewModel.startDemo() },
                                 shapes = org.avmedia.gshockGoogleSync.theme.buttonShapes(),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 22.dp),

@@ -13,7 +13,7 @@ import androidx.compose.material.icons.rounded.RoundedCorner
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import org.avmedia.gshockGoogleSync.ui.common.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,7 +95,7 @@ fun LiquidGlassCard() {
             SliderRow("Inner glow strength", ThemePrefs.glowStrength, 0f..1f, { "%.2f".format(it) }) { ThemePrefs.setGlass(context, glowSt = it) }
 
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                androidx.compose.material3.OutlinedButton(onClick = { ThemePrefs.resetGlass(context) }) { Text("Reset to defaults") }
+                org.avmedia.gshockGoogleSync.ui.common.OutlinedButton(onClick = { ThemePrefs.resetGlass(context) }) { Text("Reset to defaults") }
             }
     }
 }
@@ -134,7 +134,7 @@ fun CornersCard() {
         SliderRow("Dialogs & fields", ThemePrefs.controlCorners, 0f..1.5f, { "%.0f%%".format(it * 100) }) { ThemePrefs.setCorners(context, control = it) }
         SliderRow("Buttons", ThemePrefs.buttonCorners, 0f..1f, { "%.0f%%".format(it * 100) }) { ThemePrefs.setCorners(context, button = it) }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-            androidx.compose.material3.OutlinedButton(onClick = { ThemePrefs.resetCorners(context) }) { Text("Reset corners") }
+            org.avmedia.gshockGoogleSync.ui.common.OutlinedButton(onClick = { ThemePrefs.resetCorners(context) }) { Text("Reset corners") }
         }
     }
 }

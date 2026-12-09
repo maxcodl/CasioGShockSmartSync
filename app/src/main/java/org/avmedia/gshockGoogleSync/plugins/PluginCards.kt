@@ -1,5 +1,6 @@
 package org.avmedia.gshockGoogleSync.plugins
 
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import org.avmedia.gshockGoogleSync.ui.common.Sym
 
 import AppSwitch
@@ -162,7 +163,7 @@ internal fun PluginCard(
                 AppTextLarge(text = plugin.name)
                 AppText(
                     text = listOf(versionOf(plugin), status).filter { it.isNotBlank() }.joinToString("  ·  "), fontSize = 12.sp,
-                    modifier = onStatus?.let { Modifier.clickable(onClick = it) } ?: Modifier,
+                    modifier = onStatus?.let { Modifier.pressClickable(onClick = it) } ?: Modifier,
                 )
             }
             AppSwitch(checked = on, onCheckedChange = onSwitch)

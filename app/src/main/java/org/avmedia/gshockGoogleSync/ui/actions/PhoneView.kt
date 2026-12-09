@@ -1,5 +1,6 @@
 package org.avmedia.gshockGoogleSync.ui.actions
 
+import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import androidx.hilt.navigation.compose.hiltViewModel
 
 import AppTextLarge
@@ -43,7 +44,7 @@ fun PhoneView(actionsViewModel: ActionsViewModel = hiltViewModel()) {
     var showDialog by remember { mutableStateOf(false) }
 
     org.avmedia.gshockGoogleSync.ui.common.SettingRow(
-        modifier = Modifier.clickable { showDialog = true },
+        modifier = Modifier.pressClickable { showDialog = true },
         title = stringResource(id = R.string.make_phonecall),
         subtitle = phoneNumber,
         leading = {
