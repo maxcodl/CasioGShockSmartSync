@@ -7,6 +7,7 @@ sealed class Screens(val route: String) {
     data object Events : Screens("Events")
     data object Actions : Screens("Actions")
     data object Settings : Screens("Settings")
+    data object Profile : Screens("Profile")
 
     /** Reached from the watch and Actions screens, not from the bottom bar. */
     data object WatchFace : Screens("WatchFace")

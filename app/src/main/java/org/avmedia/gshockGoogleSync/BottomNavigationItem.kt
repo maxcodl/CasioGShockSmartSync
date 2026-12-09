@@ -1,19 +1,32 @@
 package org.avmedia.gshockGoogleSync
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import org.avmedia.gshockGoogleSync.ui.common.LocalWatchFeatureManager
 import org.avmedia.gshockGoogleSync.utils.Utils
 
 data class BottomNavigationItem(
     val label: String = "",
     val icon: ImageVector = Icons.Filled.Home,
+    val selectedIcon: ImageVector = icon,
     val route: String = "",
 ) {
     @Composable
@@ -23,9 +36,10 @@ data class BottomNavigationItem(
         val baseItems = mutableListOf(
             BottomNavigationItem(
                 label = Utils.shortenString(
-                    stringResource(R.string.time), 7
+                    stringResource(R.string.time), 8
                 ),
-                icon = ImageVector.vectorResource(id = R.drawable.time),
+                icon = ImageVector.vectorResource(R.drawable.sym_schedule_f),
+                selectedIcon = ImageVector.vectorResource(R.drawable.sym_schedule_f),
                 route = Screens.Time.route
             )
         )
@@ -34,9 +48,10 @@ data class BottomNavigationItem(
             baseItems.add(
                 BottomNavigationItem(
                     label = Utils.shortenString(
-                        stringResource(R.string.health), 7
+                        stringResource(R.string.health), 8
                     ),
-                    icon = Icons.Outlined.FavoriteBorder,
+                    icon = ImageVector.vectorResource(R.drawable.sym_favorite_f),
+                    selectedIcon = ImageVector.vectorResource(R.drawable.sym_favorite_f),
                     route = Screens.Health.route
                 )
             )
@@ -46,9 +61,10 @@ data class BottomNavigationItem(
             baseItems.add(
                 BottomNavigationItem(
                     label = Utils.shortenString(
-                        stringResource(R.string.alarms), 7
+                        stringResource(R.string.alarms), 8
                     ),
-                    icon = ImageVector.vectorResource(id = R.drawable.ic_alarm_black_24dp),
+                    icon = ImageVector.vectorResource(R.drawable.sym_alarm_f),
+                    selectedIcon = ImageVector.vectorResource(R.drawable.sym_alarm_f),
                     route = Screens.Alarms.route,
                 )
             )
@@ -58,9 +74,10 @@ data class BottomNavigationItem(
             baseItems.add(
                 BottomNavigationItem(
                     label = Utils.shortenString(
-                        stringResource(R.string.events), 7
+                        stringResource(R.string.events), 8
                     ),
-                    icon = ImageVector.vectorResource(id = R.drawable.ic_event_black_24dp),
+                    icon = ImageVector.vectorResource(R.drawable.sym_event_f),
+                    selectedIcon = ImageVector.vectorResource(R.drawable.sym_event_f),
                     route = Screens.Events.route
                 )
             )
@@ -71,9 +88,10 @@ data class BottomNavigationItem(
             baseItems.add(
                 BottomNavigationItem(
                     label = Utils.shortenString(
-                        stringResource(R.string.actions), 7
+                        stringResource(R.string.actions), 8
                     ),
-                    icon = ImageVector.vectorResource(id = R.drawable.generic_action_item),
+                    icon = ImageVector.vectorResource(R.drawable.sym_bolt_f),
+                    selectedIcon = ImageVector.vectorResource(R.drawable.sym_bolt_f),
                     route = Screens.Actions.route
                 )
             )
@@ -81,11 +99,10 @@ data class BottomNavigationItem(
 
         baseItems.add(
             BottomNavigationItem(
-                label = Utils.shortenString(
-                    stringResource(R.string.settings), 7
-                ),
-                icon = ImageVector.vectorResource(id = R.drawable.ic_settings),
-                route = Screens.Settings.route
+                label = "Profile",
+                icon = ImageVector.vectorResource(R.drawable.sym_person_f),
+                selectedIcon = ImageVector.vectorResource(R.drawable.sym_person_f),
+                route = Screens.Profile.route
             )
         )
 

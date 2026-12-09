@@ -1,5 +1,6 @@
 package org.avmedia.gshockGoogleSync
 
+import com.kyant.backdrop.backdrops.layerBackdrop
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.CALL_PHONE
 import android.Manifest.permission.CAMERA
@@ -11,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -57,6 +59,7 @@ import org.avmedia.gshockGoogleSync.voice.VoiceNavigation
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BottomNavigationBarWithPermissions(
     repository: GShockRepository,
@@ -68,7 +71,6 @@ fun BottomNavigationBarWithPermissions(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    TimeTabBack(currentDestination?.route, onOpenWatchList)
     // A plugin's screen opened from Settings > Plugins comes back to Settings.
     val openPluginFromSettings = { id: String -> MainTabReturn.set(Screens.Settings.route); onOpenPlugin(id) }
     // A plugin turned on from any switch (Settings > Plugins, the Actions tab) that asks for its screen: it opens, and
@@ -146,25 +148,33 @@ fun BottomNavigationBarWithPermissions(
         }
     }
 
+    // Settings opens from the gear on Profile, so Profile stays lit in the bar while it is open.
+    val barRoute = if (currentDestination?.route == Screens.Settings.route) Screens.Profile.route else currentDestination?.route
+    val navBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .detectInactivity(inactivityHandler),
         bottomBar = {
-            NavigationBar(
-                modifier = Modifier.padding(0.dp)
+            if (!org.avmedia.gshockGoogleSync.theme.ThemePrefs.floatingNav) {
+            androidx.compose.material3.ShortNavigationBar(
+                modifier = Modifier.padding(0.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 BottomNavigationItem().bottomNavigationItems()
                     .forEachIndexed { _, navigationItem ->
-                        NavigationBarItem(
-                            selected = navigationItem.route == currentDestination?.route,
+                        val isSelected = navigationItem.route == barRoute
+                        androidx.compose.material3.ShortNavigationBarItem(
+                            selected = isSelected,
                             label = {
                                 Text(navigationItem.label)
                             },
                             icon = {
-                                Icon(
-                                    navigationItem.icon,
-                                    contentDescription = navigationItem.label
+                                org.avmedia.gshockGoogleSync.ui.common.PopIcon(
+                                    if (isSelected) navigationItem.selectedIcon else navigationItem.icon,
+                                    isSelected,
+                                    androidx.compose.material3.LocalContentColor.current,
+                                    navigationItem.label,
                                 )
                             },
                             onClick = {
@@ -176,19 +186,51 @@ fun BottomNavigationBarWithPermissions(
                                     restoreState = true
                                 }
                             },
-                            alwaysShowLabel = false,
+                            colors = androidx.compose.material3.ShortNavigationBarItemDefaults.colors(
+                                selectedIndicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
                         )
                     }
             }
+        
+            }
         }
     ) { paddingValues ->
+        val floating = org.avmedia.gshockGoogleSync.theme.ThemePrefs.floatingNav
+        val navItems = BottomNavigationItem().bottomNavigationItems()
+        val onTab = navItems.any { it.route == currentDestination?.route } || currentDestination?.route == Screens.Settings.route
+        // Floating bar: the four tabs run full height, beneath the bar. Other screens stop above it.
+        val contentPadding = when {
+            !floating -> paddingValues
+            onTab -> androidx.compose.foundation.layout.PaddingValues(top = paddingValues.calculateTopPadding())
+            else -> androidx.compose.foundation.layout.PaddingValues(
+                top = paddingValues.calculateTopPadding(),
+                bottom = paddingValues.calculateBottomPadding() + 92.dp,
+            )
+        }
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            org.avmedia.gshockGoogleSync.ui.common.LocalBottomInset provides
+                (if (floating && onTab) 92.dp + paddingValues.calculateBottomPadding() else 0.dp),
+            org.avmedia.gshockGoogleSync.ui.common.LocalNavFloating provides (floating && onTab),
+        ) {
         NavHost(
             navController = navController,
             startDestination = Screens.Time.route,
-            modifier = Modifier.padding(paddingValues = paddingValues)
+            enterTransition = { androidx.compose.animation.fadeIn(org.avmedia.gshockGoogleSync.ui.common.tw(350, 100)) + androidx.compose.animation.scaleIn(org.avmedia.gshockGoogleSync.ui.common.tw(450, 50), initialScale = 0.94f) },
+            exitTransition = { androidx.compose.animation.fadeOut(org.avmedia.gshockGoogleSync.ui.common.tw(200)) + androidx.compose.animation.scaleOut(org.avmedia.gshockGoogleSync.ui.common.tw(300), targetScale = 0.94f) },
+            popEnterTransition = { androidx.compose.animation.fadeIn(org.avmedia.gshockGoogleSync.ui.common.tw(350, 100)) + androidx.compose.animation.scaleIn(org.avmedia.gshockGoogleSync.ui.common.tw(450, 50), initialScale = 0.94f) },
+            popExitTransition = { androidx.compose.animation.fadeOut(org.avmedia.gshockGoogleSync.ui.common.tw(200)) + androidx.compose.animation.scaleOut(org.avmedia.gshockGoogleSync.ui.common.tw(300), targetScale = 0.94f) },
+            modifier = Modifier
+                .padding(contentPadding)
+                .then(if (floating && org.avmedia.gshockGoogleSync.theme.ThemePrefs.liquidGlass) Modifier.layerBackdrop(navBackdrop) else Modifier)
         ) {
             composable(Screens.Time.route) {
-                TimeScreen(onOpenWatchList = onOpenWatchList)
+                TimeScreen(onOpenWatchList = onOpenWatchList, onOpenProfile = { navController.navigate(Screens.Profile.route) })
+            }
+            composable(Screens.Profile.route) {
+                org.avmedia.gshockGoogleSync.ui.profile.ProfileScreen(onOpenSettings = { navController.navigate(Screens.Settings.route) })
             }
             composable(Screens.Health.route) {
                 HealthScreen()
@@ -232,6 +274,7 @@ fun BottomNavigationBarWithPermissions(
             }
             composable(Screens.Settings.route) {
                 SettingsScreen(
+                    onBack = { navController.popBackStack() },
                     onOpenPlugins = { navController.navigate(Screens.Plugins.route) },
                     onOpenAbout = { navController.navigate(Screens.About.route) },
                     onOpenWatchFace = { navController.navigate(Screens.WatchFace.route) },
@@ -281,45 +324,49 @@ fun BottomNavigationBarWithPermissions(
                 )
             }
         }
+        }
+        if (floating) {
+            FloatingNavBar(
+                items = navItems,
+                selectedRoute = barRoute,
+                backdrop = if (org.avmedia.gshockGoogleSync.theme.ThemePrefs.liquidGlass) navBackdrop else null,
+                onSelect = { navigationItem ->
+                    navController.navigate(navigationItem.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                modifier = Modifier
+                    .align(androidx.compose.ui.Alignment.BottomCenter)
+                    .padding(bottom = paddingValues.calculateBottomPadding()),
+            )
+        }
+        }
     }
 }
 
+/** Shows [destinationScreen] once the permissions are granted; otherwise tells why not and goes back to the Time tab. */
 @Composable
 fun NavigateWithPermissions(
     requiredPermissions: List<String>,
     navController: NavController,
     destinationScreen: @Composable () -> Unit,
-    errorMessage: String = stringResource(R.string.required_permissions_denied_cannot_access_screen),
+    permissionDeniedMessage: String,
 ) {
-    var hasNavigated by remember { mutableStateOf(false) }
-    var showSnackbar by remember { mutableStateOf(false) }
-
-    // Resolve the string safely here in the Composable scope
-    val additionalInfo = stringResource(R.string.clear_app_storage_from_android_setting_and_restart_the_app_to_add_permissions)
-    val fullErrorMessage = remember(errorMessage, additionalInfo) { errorMessage + additionalInfo }
-
-    if (requiredPermissions.isEmpty()) return
-
-    // Render the Snackbar in the UI tree, not in the effect
-    if (showSnackbar) {
-        AppSnackbar(fullErrorMessage)
-    }
-
+    val context = LocalContext.current
     PermissionRequiredScreen(
         requiredPermissions = requiredPermissions,
         onPermissionGranted = { destinationScreen() },
         onPermissionDenied = {
-            if (!hasNavigated) {
-                hasNavigated = true
-
-                // Use SideEffect or just set state to trigger the snackbar
-                showSnackbar = true
-
+            LaunchedEffect(Unit) {
+                android.widget.Toast.makeText(context, permissionDeniedMessage, android.widget.Toast.LENGTH_LONG).show()
                 navController.navigate(Screens.Time.route) {
-                    popUpTo(Screens.Time.route) { inclusive = true }
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
                 }
             }
-        }
+        },
     )
 }
 
