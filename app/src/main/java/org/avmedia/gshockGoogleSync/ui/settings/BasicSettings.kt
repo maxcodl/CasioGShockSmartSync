@@ -1,5 +1,10 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.ChoiceRow
+import org.avmedia.gshockGoogleSync.ui.common.RowDivider
+import org.avmedia.gshockGoogleSync.ui.common.SettingRow
+import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
+import org.avmedia.gshockGoogleSync.ui.common.ValueRow
 import AppSwitch
 import AppTextLarge
 import androidx.compose.foundation.layout.Arrangement
@@ -20,37 +25,11 @@ fun BasicSettings(
     title: String,
     isSwitchOn: Boolean,
     featureId: String? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     onSwitchToggle: (Boolean) -> Unit
 ) {
     val content = @Composable {
-        AppCard(
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 0.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    AppTextLarge(
-                        text = title,
-                        modifier = Modifier.padding(end = 6.dp)
-                    )
-                }
-
-                // Switch to toggle the option
-                AppSwitch(
-                    checked = isSwitchOn,
-                    onCheckedChange = onSwitchToggle
-                )
-            }
-        }
+        SwitchRow(title = title, checked = isSwitchOn, onChange = onSwitchToggle, icon = icon)
     }
 
     if (featureId != null) {

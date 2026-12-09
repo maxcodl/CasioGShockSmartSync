@@ -1,5 +1,7 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
 import AppText
 import AppTextLarge
 import androidx.compose.foundation.clickable
@@ -12,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,9 +55,32 @@ fun SettingsLinkRow(icon: ImageVector, title: String, summary: String, onClick: 
 /** The bottom of Settings: the Plugins row ([pluginSummary], "2 on"), then About, last. */
 @Composable
 fun SettingsBottomRows(pluginSummary: String?, onOpenPlugins: () -> Unit, onOpenAbout: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-        if (pluginSummary != null) SettingsLinkRow(org.avmedia.gshockGoogleSync.plugins.FALLBACK_ICON, "Plugins", pluginSummary, onOpenPlugins)
-        SettingsLinkRow(Icons.Filled.Info, "About", BuildConfig.VERSION_NAME, onOpenAbout)
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp)) {
+        org.avmedia.gshockGoogleSync.ui.common.SettingsGroup {
+            if (pluginSummary != null) {
+                LinkRow(org.avmedia.gshockGoogleSync.plugins.FALLBACK_ICON, "Plugins", pluginSummary, onOpenPlugins)
+            }
+            LinkRow(Sym.Info, "About", BuildConfig.VERSION_NAME, onOpenAbout)
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(icon: ImageVector, title: String, summary: String, onClick: () -> Unit) {
+    org.avmedia.gshockGoogleSync.ui.common.SettingRow(
+        title = title,
+        leading = org.avmedia.gshockGoogleSync.ui.common.rowIcon(icon),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                Sym.KeyboardArrowRight,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
+            )
+        }
     }
 }
 

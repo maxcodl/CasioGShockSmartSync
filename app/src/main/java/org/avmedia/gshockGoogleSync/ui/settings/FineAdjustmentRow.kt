@@ -1,5 +1,13 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.material.icons.rounded.Tune
+import org.avmedia.gshockGoogleSync.ui.common.ChoiceRow
+import org.avmedia.gshockGoogleSync.ui.common.RowDivider
+import org.avmedia.gshockGoogleSync.ui.common.SettingRow
+import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
+import org.avmedia.gshockGoogleSync.ui.common.ValueRow
 import AppText
 import AppTextLink
 import androidx.compose.foundation.clickable
@@ -27,44 +35,27 @@ fun FineAdjustmentRow(
     value: Int,
     onValueChange: (Int) -> Unit
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppText(
-            text = stringResource(id = R.string.fine_adjustment),
-            fontSize = 20.sp,
-            modifier = Modifier.padding(end = 6.dp)
+    var showDialog by remember { mutableStateOf(false) }
+    ValueRow(
+        title = stringResource(id = R.string.fine_adjustment),
+        icon = Sym.Tune,
+        value = "$value ms",
+        onClick = { showDialog = true },
+        info = stringResource(id = R.string.fine_adjustment_info),
+    )
+    if (showDialog) {
+        ValueSelectionDialog(
+            initialValue = value,
+            range = -10000..10000,
+            step = 100,
+            onDismiss = { showDialog = false },
+            onConfirm = { newValue ->
+                showDialog = false
+                onValueChange(newValue)
+            },
+            title = stringResource(R.string.fine_adjustment),
+            label = stringResource(R.string.ms_between_10000_and_10000),
+            unit = " ms"
         )
-        InfoButton(
-            infoText = stringResource(id = R.string.fine_adjustment_info)
-        )
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        var showDialog by remember { mutableStateOf(false) }
-
-        AppTextLink(
-            text = "$value ms",
-            modifier = Modifier
-                .clickable { showDialog = true }
-                .padding(6.dp),
-        )
-
-        if (showDialog) {
-            ValueSelectionDialog(
-                initialValue = value,
-                range = -10000..10000,
-                step = 100,
-                onDismiss = { showDialog = false },
-                onConfirm = { newValue ->
-                    showDialog = false
-                    onValueChange(newValue)
-                },
-                title = stringResource(R.string.fine_adjustment),
-                label = stringResource(R.string.ms_between_10000_and_10000),
-                unit = " ms"
-            )
-        }
     }
 }

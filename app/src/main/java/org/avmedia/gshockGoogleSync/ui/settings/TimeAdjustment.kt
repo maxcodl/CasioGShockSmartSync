@@ -1,5 +1,15 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Notifications
+import org.avmedia.gshockGoogleSync.ui.common.ChoiceRow
+import org.avmedia.gshockGoogleSync.ui.common.RowDivider
+import org.avmedia.gshockGoogleSync.ui.common.SettingRow
+import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
+import org.avmedia.gshockGoogleSync.ui.common.ValueRow
 import AppSwitch
 import AppText
 import AppTextLarge
@@ -57,145 +67,73 @@ fun TimeAdjustment(
         fineAdjustment = timeAdjustmentSetting.fineAdjustment
     }
 
-    AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(0.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(0.dp)
-        ) {
-            WatchFeature(id = "time_adjustment.always_connected") {
-                FineAdjustmentRow(
-                    modifier = Modifier
-                        .padding(end = 12.dp, start = 12.dp, top = 6.dp),
-                    value = fineAdjustment,
-                    onValueChange = { newValue ->
-                        fineAdjustment = newValue
-                        onUpdate(timeAdjustmentSetting.copy(fineAdjustment = newValue))
-                    }
-                )
-            }
+    Column {
+        WatchFeature(id = "time_adjustment.always_connected") {
+            FineAdjustmentRow(
+                value = fineAdjustment,
+                onValueChange = { newValue ->
+                    fineAdjustment = newValue
+                    onUpdate(timeAdjustmentSetting.copy(fineAdjustment = newValue))
+                }
+            )
+        }
 
-            if (!watchFeatureManager.isFeatureSupported("time_adjustment.always_connected")) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppTextLarge(
-                        text = stringResource(
-                            id = R.string.time_adjustment
-                        ),
-                        modifier = Modifier.padding(end = 6.dp)
-                    )
-                    InfoButton(
-                        infoText = stringResource(
-                            id = R.string.time_adjustment_info
-                        )
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    AppSwitch(
-                        checked = timeAdjustment,
-                        onCheckedChange = { newValue ->
-                            timeAdjustment = newValue // Update the state when the switch is toggled
-                            timeAdjustmentSetting.timeAdjustment = newValue
-                            onUpdate(timeAdjustmentSetting.copy(timeAdjustment = newValue))
+        if (!watchFeatureManager.isFeatureSupported("time_adjustment.always_connected")) {
+            SwitchRow(
+                title = stringResource(id = R.string.time_adjustment),
+                icon = Sym.Sync,
+                info = stringResource(id = R.string.time_adjustment_info),
+                checked = timeAdjustment,
+                onChange = { newValue ->
+                    timeAdjustment = newValue
+                    timeAdjustmentSetting.timeAdjustment = newValue
+                    onUpdate(timeAdjustmentSetting.copy(timeAdjustment = newValue))
+                }
+            )
+            WatchFeature(id = "time_adjustment.minutes") {
+                RowDivider()
+                var showDialog by remember { mutableStateOf(false) }
+                ValueRow(
+                    title = stringResource(id = R.string.adjustment_time_minutes),
+                    icon = Sym.Timer,
+                    info = stringResource(id = R.string.adjustment_time_info),
+                    value = "$adjustmentMinutes m",
+                    onClick = { showDialog = true },
+                )
+                if (showDialog) {
+                    ValueSelectionDialog(
+                        initialValue = adjustmentMinutes.toInt(),
+                        range = 0..59,
+                        onDismiss = { showDialog = false },
+                        onConfirm = { newValue ->
+                            showDialog = false
+                            onUpdate(timeAdjustmentSetting.copy(adjustmentTimeMinutes = newValue))
                         },
-                        modifier = Modifier
-                            .align(Alignment.CenterVertically)
-                            .padding(end = 12.dp)
-                    )
-                }
-
-                WatchFeature(id = "time_adjustment.minutes") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 12.dp, end = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AppText(
-                            text = stringResource(
-                                id = R.string.adjustment_time_minutes
-                            ),
-                            fontSize = 20.sp,
-                            modifier = Modifier.padding(end = 6.dp)
-                        )
-                        InfoButton(
-                            infoText = stringResource(
-                                id = R.string.adjustment_time_info
-                            )
-                        )
-
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        var showDialog by remember { mutableStateOf(false) }
-
-                        AppTextLink(
-                            text = "$adjustmentMinutes m",
-                            modifier = Modifier
-                                .clickable { showDialog = true }
-                                .padding(6.dp),
-                        )
-                        if (showDialog) {
-                            ValueSelectionDialog(
-                                initialValue = adjustmentMinutes.toInt(),
-                                range = 0..59,
-                                onDismiss = { showDialog = false },
-                                onConfirm = { newValue ->
-                                    showDialog = false
-                                    onUpdate(
-                                        timeAdjustmentSetting.copy(
-                                            adjustmentTimeMinutes = newValue
-                                        )
-                                    )
-                                },
-                                title = stringResource(
-                                    R.string.when_to_run
-                                ),
-                                label = stringResource(
-                                    R.string.minutes_between_0_and_59
-                                ),
-                                unit = "m"
-                            )
-                        }
-                    }
-                }
-                FineAdjustmentRow(
-                    modifier = Modifier
-                        .padding(end = 12.dp, start = 12.dp, top = 6.dp),
-                    value = fineAdjustment,
-                    onValueChange = { newValue ->
-                        fineAdjustment = newValue
-                        onUpdate(timeAdjustmentSetting.copy(fineAdjustment = newValue))
-                    }
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, top = 0.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppText(
-                        text = stringResource(
-                            id = R.string.notify_me
-                        ),
-                        modifier = Modifier.wrapContentWidth(),
-                    )
-                    Checkbox(
-                        checked = notifyMe,
-                        onCheckedChange = { newValue ->
-                            notifyMe = newValue // Update the state when the switch is toggled
-                            timeAdjustmentSetting.timeAdjustmentNotifications = newValue
-                            onUpdate(timeAdjustmentSetting.copy(timeAdjustmentNotifications = newValue))
-                        }
+                        title = stringResource(R.string.when_to_run),
+                        label = stringResource(R.string.minutes_between_0_and_59),
+                        unit = "m"
                     )
                 }
             }
+            RowDivider()
+            FineAdjustmentRow(
+                value = fineAdjustment,
+                onValueChange = { newValue ->
+                    fineAdjustment = newValue
+                    onUpdate(timeAdjustmentSetting.copy(fineAdjustment = newValue))
+                }
+            )
+            RowDivider()
+            SwitchRow(
+                title = stringResource(id = R.string.notify_me),
+                icon = Sym.Notifications,
+                checked = notifyMe,
+                onChange = { newValue ->
+                    notifyMe = newValue
+                    timeAdjustmentSetting.timeAdjustmentNotifications = newValue
+                    onUpdate(timeAdjustmentSetting.copy(timeAdjustmentNotifications = newValue))
+                }
+            )
         }
     }
 }

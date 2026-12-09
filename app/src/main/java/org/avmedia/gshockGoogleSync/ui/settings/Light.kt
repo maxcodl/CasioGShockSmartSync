@@ -1,5 +1,14 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.LightMode
+import org.avmedia.gshockGoogleSync.ui.common.ChoiceRow
+import org.avmedia.gshockGoogleSync.ui.common.RowDivider
+import org.avmedia.gshockGoogleSync.ui.common.SettingRow
+import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
+import org.avmedia.gshockGoogleSync.ui.common.ValueRow
 import AppSwitch
 import AppText
 import AppTextLarge
@@ -46,80 +55,34 @@ fun Light(
         lightDuration = lightSetting.duration
     }
 
-    AppCard(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 4.dp)
-        ) {
-            WatchFeature(id = "light.auto_light") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        AppTextLarge(
-                            text = stringResource(id = R.string.auto_light),
-                            modifier = Modifier.padding(end = 6.dp)
-                        )
-                    }
-                    AppSwitch(
-                        checked = autoLight,
-                        onCheckedChange = {
-                            autoLight = it
-                            onUpdate(lightSetting.copy(autoLight = it))
-                        }
-                    )
+    Column {
+        WatchFeature(id = "light.auto_light") {
+            SwitchRow(
+                title = stringResource(id = R.string.auto_light),
+                icon = Sym.LightMode,
+                checked = autoLight,
+                onChange = {
+                    autoLight = it
+                    onUpdate(lightSetting.copy(autoLight = it))
                 }
-            }
-
-            WatchFeature(id = "light.duration") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    AppTextLarge(
-                        text = Utils.shortenString(
-                            stringResource(id = R.string.illumination_period),
-                            20
-                        ),
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = lightDuration == SettingsViewModel.Light.LightDuration.TWO_SECONDS,
-                            onClick = {
-                                lightDuration = SettingsViewModel.Light.LightDuration.TWO_SECONDS
-                                onUpdate(lightSetting.copy(duration = lightDuration))
-                            },
-                            modifier = Modifier.padding(end = 0.dp)
-                        )
-                        AppText(text = watchFeatureManager.getString("light.short_duration") as String)
-
-                        RadioButton(
-                            selected = lightDuration == SettingsViewModel.Light.LightDuration.FOUR_SECONDS,
-                            onClick = {
-                                lightDuration = SettingsViewModel.Light.LightDuration.FOUR_SECONDS
-                                onUpdate(lightSetting.copy(duration = lightDuration))
-                            },
-                            modifier = Modifier.padding(end = 0.dp)
-                        )
-                        AppText(text = watchFeatureManager.getString("light.long_duration") as String)
-                    }
+            )
+        }
+        WatchFeature(id = "light.duration") {
+            RowDivider()
+            ChoiceRow(
+                title = Utils.shortenString(stringResource(id = R.string.illumination_period), 20),
+                icon = Sym.Timer,
+                options = listOf(
+                    watchFeatureManager.getString("light.short_duration") as String,
+                    watchFeatureManager.getString("light.long_duration") as String,
+                ),
+                selected = if (lightDuration == SettingsViewModel.Light.LightDuration.TWO_SECONDS) 0 else 1,
+                onSelect = { i ->
+                    lightDuration = if (i == 0) SettingsViewModel.Light.LightDuration.TWO_SECONDS
+                    else SettingsViewModel.Light.LightDuration.FOUR_SECONDS
+                    onUpdate(lightSetting.copy(duration = lightDuration))
                 }
-            }
+            )
         }
     }
 }

@@ -1,5 +1,16 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Translate
+import org.avmedia.gshockGoogleSync.ui.common.ChoiceRow
+import org.avmedia.gshockGoogleSync.ui.common.RowDivider
+import org.avmedia.gshockGoogleSync.ui.common.SettingRow
+import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
+import org.avmedia.gshockGoogleSync.ui.common.ValueRow
 import AppText
 import AppTextLarge
 import androidx.compose.foundation.layout.Column
@@ -12,6 +23,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.OutlinedTextField
@@ -51,140 +63,44 @@ fun Locale(
         dateFormat = localeSetting.dateFormat
     }
 
-    AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
-        ) {
-            // Time Format Section
-            WatchFeature(id = "locale.time_format") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    AppTextLarge(
-                        text = stringResource(
-                            id = R.string.time_format
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 12.dp)
-                    )
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically // Aligns children vertically in the center
-                    ) {
-                        RadioButton(
-                            selected = timeFormat == SettingsViewModel.Locale.TimeFormat.TWELVE_HOURS,
-                            onClick = {
-                                timeFormat = SettingsViewModel.Locale.TimeFormat.TWELVE_HOURS
-                                localeSetting.timeFormat = timeFormat
-                                onUpdate(
-                                    localeSetting.copy(timeFormat = timeFormat)
-                                )
-                            }
-                        )
-                        AppTextLarge(
-                            text = stringResource(
-                                id = R.string._12h
-                            )
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        RadioButton(
-                            selected = timeFormat == SettingsViewModel.Locale.TimeFormat.TWENTY_FOUR_HOURS,
-                            onClick = {
-                                timeFormat = SettingsViewModel.Locale.TimeFormat.TWENTY_FOUR_HOURS
-                                localeSetting.timeFormat = timeFormat
-                                onUpdate(localeSetting.copy(timeFormat = timeFormat))
-                            }
-                        )
-                        AppTextLarge(
-                            text = stringResource(
-                                id = R.string._24h
-                            )
-                        )
-                    }
+    Column {
+        WatchFeature(id = "locale.time_format") {
+            ChoiceRow(
+                title = stringResource(id = R.string.time_format),
+                icon = Sym.Schedule,
+                options = listOf(stringResource(id = R.string._12h), stringResource(id = R.string._24h)),
+                selected = if (timeFormat == SettingsViewModel.Locale.TimeFormat.TWELVE_HOURS) 0 else 1,
+                onSelect = { i ->
+                    timeFormat = if (i == 0) SettingsViewModel.Locale.TimeFormat.TWELVE_HOURS
+                    else SettingsViewModel.Locale.TimeFormat.TWENTY_FOUR_HOURS
+                    localeSetting.timeFormat = timeFormat
+                    onUpdate(localeSetting.copy(timeFormat = timeFormat))
                 }
-            }
-
-            WatchFeature(id = "locale.date_format") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    AppTextLarge(
-                        text = stringResource(
-                            id = R.string.date_format
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 6.dp)
-                    )
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically // Aligns children vertically in the center
-                    ) {
-                        RadioButton(
-                            selected = dateFormat == SettingsViewModel.Locale.DateFormat.MONTH_DAY,
-                            onClick = {
-                                dateFormat = SettingsViewModel.Locale.DateFormat.MONTH_DAY
-                                localeSetting.dateFormat = dateFormat
-                                onUpdate(localeSetting.copy(dateFormat = dateFormat))
-                            }
-                        )
-                        AppTextLarge(
-                            text = stringResource(
-                                id = R.string.mm_dd
-                            )
-                        )
-
-                        Spacer(modifier = Modifier.width(10.dp))
-
-                        RadioButton(
-                            selected = dateFormat == SettingsViewModel.Locale.DateFormat.DAY_MONTH,
-                            onClick = {
-                                dateFormat = SettingsViewModel.Locale.DateFormat.DAY_MONTH
-                                localeSetting.dateFormat = dateFormat
-                                onUpdate(localeSetting.copy(dateFormat = dateFormat))
-                            }
-                        )
-                        AppTextLarge(
-                            text = stringResource(
-                                id = R.string.dd_mm
-                            )
-                        )
-                    }
+            )
+            RowDivider()
+        }
+        WatchFeature(id = "locale.date_format") {
+            ChoiceRow(
+                title = stringResource(id = R.string.date_format),
+                icon = Sym.CalendarMonth,
+                options = listOf(stringResource(id = R.string.mm_dd), stringResource(id = R.string.dd_mm)),
+                selected = if (dateFormat == SettingsViewModel.Locale.DateFormat.MONTH_DAY) 0 else 1,
+                onSelect = { i ->
+                    dateFormat = if (i == 0) SettingsViewModel.Locale.DateFormat.MONTH_DAY
+                    else SettingsViewModel.Locale.DateFormat.DAY_MONTH
+                    localeSetting.dateFormat = dateFormat
+                    onUpdate(localeSetting.copy(dateFormat = dateFormat))
                 }
-            }
-
-            WatchFeature(id = "locale.week_language") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight()
-                ) {
-                    AppTextLarge(
-                        text = stringResource(
-                            id = R.string.language
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 0.dp)
-                    )
-
-                    LanguageDropdownMenu(
-                        modifier = Modifier
-                            .weight(1.5f)
-                            .padding(bottom = 2.dp),
-                        onUpdate = onUpdate,
-                        localeSetting = localeSetting,
-                    )
-                }
+            )
+            RowDivider()
+        }
+        WatchFeature(id = "locale.week_language") {
+            SettingRow(title = stringResource(id = R.string.language), leading = org.avmedia.gshockGoogleSync.ui.common.rowIcon(Sym.Translate)) {
+                LanguageDropdownMenu(
+                    modifier = Modifier.width(190.dp),
+                    onUpdate = onUpdate,
+                    localeSetting = localeSetting,
+                )
             }
         }
     }
@@ -218,13 +134,6 @@ fun LanguageDropdownMenu(
             value = selectedLanguage.nativeName,
             onValueChange = {},
             readOnly = true,  // To prevent user from typing in the field
-            label = {
-                AppText(
-                    text = stringResource(
-                        R.string.select_language
-                    )
-                )
-            },
 
             modifier = Modifier
                 .fillMaxWidth()
@@ -235,6 +144,13 @@ fun LanguageDropdownMenu(
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
             },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            ),
         )
         ExposedDropdownMenu(
             expanded = expanded,

@@ -1,5 +1,14 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import org.avmedia.gshockGoogleSync.ui.common.ChoiceRow
+import org.avmedia.gshockGoogleSync.ui.common.RowDivider
+import org.avmedia.gshockGoogleSync.ui.common.SettingRow
+import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
+import org.avmedia.gshockGoogleSync.ui.common.ValueRow
 import AppSwitch
 import AppText
 import AppTextLarge
@@ -43,62 +52,29 @@ fun OperationalTone(
         vibrate = operationToneSetting.vibrate
     }
 
-    AppCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(0.dp),
-    ) {
-        Column {
-            WatchFeature(id = "operation_tone.sound") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppTextLarge(
-                        text = stringResource(id = R.string.operational_sound),
-                        modifier = Modifier.padding(end = 6.dp)
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    AppSwitch(
-                        checked = sound,
-                        onCheckedChange = { newValue ->
-                            sound = newValue
-                            onUpdate(operationToneSetting.copy(sound = newValue))
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterVertically)
-                            .padding(end = 12.dp)
-                    )
+    Column {
+        WatchFeature(id = "operation_tone.sound") {
+            SwitchRow(
+                title = stringResource(id = R.string.operational_sound),
+                icon = Sym.VolumeUp,
+                checked = sound,
+                onChange = { newValue ->
+                    sound = newValue
+                    onUpdate(operationToneSetting.copy(sound = newValue))
                 }
-            }
-
-            WatchFeature(id = "operation_tone.vibrate") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, top = 0.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppText(
-                            text = "Vibrate",
-                            modifier = Modifier.wrapContentWidth(),
-                        )
-                        Checkbox(
-                            checked = vibrate,
-                            onCheckedChange = { newValue ->
-                                vibrate = newValue
-                                onUpdate(operationToneSetting.copy(vibrate = newValue))
-                            }
-                        )
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
+            )
+        }
+        WatchFeature(id = "operation_tone.vibrate") {
+            RowDivider()
+            SwitchRow(
+                title = "Vibrate",
+                icon = Sym.Vibration,
+                checked = vibrate,
+                onChange = { newValue ->
+                    vibrate = newValue
+                    onUpdate(operationToneSetting.copy(vibrate = newValue))
                 }
-            }
+            )
         }
     }
 }

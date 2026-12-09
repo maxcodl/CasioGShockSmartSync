@@ -1,5 +1,13 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.material.icons.rounded.TextFields
+import org.avmedia.gshockGoogleSync.ui.common.ChoiceRow
+import org.avmedia.gshockGoogleSync.ui.common.RowDivider
+import org.avmedia.gshockGoogleSync.ui.common.SettingRow
+import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
+import org.avmedia.gshockGoogleSync.ui.common.ValueRow
 import AppText
 import AppTextLarge
 import androidx.compose.foundation.layout.Arrangement
@@ -40,46 +48,14 @@ fun Font(
 
     LaunchedEffect(state.settings) { fontType = fontSetting.font }
 
-    AppCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-                modifier =
-                        Modifier.fillMaxWidth()
-                                .padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 4.dp)
-        ) {
-            Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                AppTextLarge(
-                        text = stringResource(id = R.string.font),
-                )
-
-                Row(
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(
-                            selected = fontType == SettingsViewModel.Font.FontType.STANDARD,
-                            onClick = {
-                                fontType = SettingsViewModel.Font.FontType.STANDARD
-                                onUpdate(fontSetting.copy(font = fontType))
-                            },
-                            modifier = Modifier.padding(end = 0.dp)
-                    )
-                    AppText(text = "Standard")
-
-                    RadioButton(
-                            selected = fontType == SettingsViewModel.Font.FontType.CLASSIC,
-                            onClick = {
-                                fontType = SettingsViewModel.Font.FontType.CLASSIC
-                                onUpdate(fontSetting.copy(font = fontType))
-                            },
-                            modifier = Modifier.padding(end = 0.dp)
-                    )
-                    AppText(text = "Classic")
-                }
-            }
+    ChoiceRow(
+        title = stringResource(id = R.string.font),
+        icon = Sym.TextFields,
+        options = listOf("Standard", "Classic"),
+        selected = if (fontType == SettingsViewModel.Font.FontType.STANDARD) 0 else 1,
+        onSelect = { i ->
+            fontType = if (i == 0) SettingsViewModel.Font.FontType.STANDARD else SettingsViewModel.Font.FontType.CLASSIC
+            onUpdate(fontSetting.copy(font = fontType))
         }
-    }
+    )
 }

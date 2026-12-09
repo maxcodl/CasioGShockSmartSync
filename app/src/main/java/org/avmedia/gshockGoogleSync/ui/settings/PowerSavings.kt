@@ -1,5 +1,8 @@
 package org.avmedia.gshockGoogleSync.ui.settings
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,6 +35,7 @@ fun PowerSavings(
         title = title,
         isSwitchOn = powerSavingMode,
         featureId = "settings.power_saving",
+        icon = Sym.BatterySaver,
         onSwitchToggle = { newValue ->
             powerSavingMode = newValue
             onUpdate(powerSavingModeSetting.copy(powerSavingMode = newValue))
