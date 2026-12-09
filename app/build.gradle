@@ -9,7 +9,7 @@ plugins {
 
 android {
     namespace = 'org.avmedia.gshockGoogleSync'
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     flavorDimensions "distribution"
     productFlavors {
@@ -77,12 +77,13 @@ android {
         release {
             if (signingConfigs.release.storeFile != null) {
                 signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
             }
             optimization {
                 enable = true
             }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.debug
         }
     }
 
@@ -123,6 +124,8 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.material3)
+    implementation(libs.kyant.backdrop)
+    implementation(libs.kyant.shapes)
     implementation(libs.androidx.lifecycle.livedata.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.navigation.fragment.ktx)
