@@ -52,6 +52,7 @@ fun ActionsScreen(
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun ActionsContent(
     modifier: Modifier = Modifier,
     actionsViewModel: ActionsViewModel,
@@ -64,9 +65,16 @@ private fun ActionsContent(
                 .padding(bottom = 24.dp)
                 .fillMaxWidth()
     ) {
-        SettingsSection(Sym.TouchApp, "Run from the watch") {
-            ItemList(items = createActionItems(actionsViewModel, pluginRows))
-        }
+        androidx.compose.material3.Text(
+            "Run from the watch",
+            style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 6.dp),
+        )
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            maxItemsInEachRow = 2,
+        ) { createActionItems(actionsViewModel, pluginRows) }
         SettingsSection(Sym.Warning, "Emergency") {
             PhoneView(actionsViewModel)
         }
