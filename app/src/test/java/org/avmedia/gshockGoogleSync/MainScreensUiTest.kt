@@ -16,7 +16,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import org.avmedia.gshockGoogleSync.plugins.FALLBACK_ICON
+import org.avmedia.gshockGoogleSync.plugins.iconOf
 import org.avmedia.gshockGoogleSync.session.LinkState
+import org.avmedia.smartsync.plugin.api.PluginIcon
 import org.avmedia.gshockGoogleSync.ui.time.TimeTitleRow
 import org.avmedia.gshockGoogleSync.ui.watchhealth.ValueRow
 import org.avmedia.gshockGoogleSync.ui.watchhealth.WatchFaceContent
@@ -64,9 +67,18 @@ class MainScreensUiTest {
         assertEquals(1, toTime)
     }
 
+    @Test fun aMissingIconUsesTheFallback() {
+        // iconOf and FALLBACK_ICON are @Composable, so they are checked inside a composition.
+        rule.setContent {
+            assertEquals(PluginIcon.Vector(FALLBACK_ICON), iconOf(null))
+            assertEquals(PluginIcon.Drawable(42), iconOf(PluginIcon.Drawable(42)))
+        }
+        rule.waitForIdle()
+    }
+
     @Test fun theTimeTabHasAWatchesButtonTopLeft() {
         var opened = 0
-        rule.setContent { TimeTitleRow { opened++ } }
+        rule.setContent { TimeTitleRow(onOpenWatchList = { opened++ }) }
         val button = rule.onNodeWithContentDescription("Watches")
         button.assertIsDisplayed()
         rule.onNodeWithText("Time").assertIsDisplayed()

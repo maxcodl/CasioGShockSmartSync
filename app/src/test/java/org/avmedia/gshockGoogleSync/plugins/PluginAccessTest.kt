@@ -139,11 +139,6 @@ class PluginAccessTest {
         assertEquals("a plugin that reads little keeps its list", "steps, distance and energy", few.line)
     }
 
-    @Test fun aMissingIconUsesTheFallback() {
-        assertEquals(PluginIcon.Vector(FALLBACK_ICON), iconOf(null))
-        assertEquals(PluginIcon.Drawable(42), iconOf(PluginIcon.Drawable(42)))
-    }
-
     @Test fun theDetailsListTheDeclaration() {
         val s = PluginDetails.sections(FakePlugin(), listOf("GBX-H5600 (all features)")).associateBy { it.title }
         assertEquals("steps, distance and energy, heart rate and 1 more", s.getValue("Reads").line)

@@ -12,7 +12,7 @@ import org.junit.Test
 class WatchListEntryScreenshotTest : ScreenshotTest() {
     @Composable private fun Top(link: LinkState) = LinkBarLayout(link) {
         Column {
-            TimeTitleRow {}
+            TimeTitleRow(onOpenWatchList = {})
             org.avmedia.gshockGoogleSync.plugins.PluginCard(org.avmedia.gshockGoogleSync.plugins.FakePlugin(), "Connected", on = true, onSwitch = {}, onOpen = {})
             ValueRow("Target zone", "Zone 2, 120 to 150 bpm and a long text that needs several lines", false, note = "Read only")
         }
