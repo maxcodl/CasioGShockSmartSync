@@ -1,5 +1,13 @@
 package org.avmedia.gshockGoogleSync.ui.time
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import org.avmedia.gshockGoogleSync.theme.card
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Schedule
+import org.avmedia.gshockGoogleSync.ui.common.CardHeader
 import AppText
 import AppTextLarge
 import RealTimeClock
@@ -17,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
@@ -51,58 +60,33 @@ fun LocalTimeView(
     val state by timeModel.state.collectAsState()
 
     AppCard(
-        modifier = modifier
+        modifier = modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(36.dp.card()),
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
     ) {
-        Row(
-            modifier = Modifier.padding(vertical = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // First Column: Local Time and TimeZoneTextView
-            Column(
-                modifier = Modifier
-                    .weight(2f)
-                    .padding(horizontal = 12.dp),
-            ) {
-                AppTextLarge(
-                    modifier = Modifier.padding(start = 6.dp),
-                    text = stringResource(
-                        id = R.string.local_time
-                    ),
-                )
-
-                TextClockComposable(
-                    modifier = Modifier.align(Alignment.Start),
-                    timeOffset = state.timeOffset
-                )
-
-                Box {
-                    TimeZoneTextView(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .padding(start = 6.dp),
-                        textSize = 16.sp
-                    )
-                }
-            }
-
-            // Second Column: Send Time Button
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(0.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                SendTimeButton(
-                    text = stringResource(
-                        id = R.string.send_to_watch
-                    ),
-                    onClick = {
-                        timeModel.onAction(TimeAction.SendTimeToWatch)
-                    },
-                    enabled = !state.isSendingTime
-                )
-            }
+            CardHeader(
+                icon = Sym.Schedule,
+                title = stringResource(id = R.string.local_time)
+            )
+            TextClockComposable(
+                modifier = Modifier.align(Alignment.Start),
+                timeOffset = state.timeOffset
+            )
+            TimeZoneTextView(
+                modifier = Modifier.align(Alignment.Start),
+                textSize = 16.sp
+            )
+            SendTimeButton(
+                text = stringResource(id = R.string.send_to_watch),
+                onClick = { timeModel.onAction(TimeAction.SendTimeToWatch) },
+                enabled = !state.isSendingTime
+            )
         }
     }
 }
@@ -160,12 +144,9 @@ fun TimeZoneTextView(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline,
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f))
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 AppText(
                     text = displayValue,
@@ -239,7 +220,8 @@ fun SendTimeButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
             onClick()
         },
         text = text,
-        enabled = enabled
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth()
     )
 }
 

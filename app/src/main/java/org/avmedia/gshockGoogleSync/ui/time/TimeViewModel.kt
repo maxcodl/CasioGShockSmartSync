@@ -243,6 +243,15 @@ class TimeViewModel @Inject constructor(
     }
 
     private suspend fun readState(silent: Boolean = false) {
+        if (org.avmedia.gshockGoogleSync.session.DemoMode.isDemo(sessionManager.sessionState.value.watch.address)) {
+            _state.update {
+                it.copy(
+                    batteryLevel = 82, temperature = 26, homeTime = "New York  10:58 AM",
+                    watchName = org.avmedia.gshockGoogleSync.session.DemoMode.NAME, updating = false, fromStore = false,
+                )
+            }
+            return
+        }
         _state.update { it.copy(updating = true) }
         // A read that waits for a link that is away gives up after a while: "Updating..." never stays.
         runCatching { kotlinx.coroutines.withTimeout(READ_LIMIT_MS.milliseconds) {

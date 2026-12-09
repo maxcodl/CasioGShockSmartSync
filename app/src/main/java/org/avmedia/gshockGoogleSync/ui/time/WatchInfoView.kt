@@ -38,7 +38,7 @@ fun WatchInfoView(modifier: Modifier) {
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
-        if (isBatteryTemperatureSupported) {
+        if (false && isBatteryTemperatureSupported) {
             WatchInfoCard2(
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )

@@ -1,5 +1,9 @@
 package org.avmedia.gshockGoogleSync.ui.time
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Timer
 import AppTextExtraLarge
 import AppTextLarge
 import androidx.compose.foundation.background
@@ -62,46 +66,29 @@ fun TimerView(
             .fillMaxWidth()
             .wrapContentHeight()
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
+            org.avmedia.gshockGoogleSync.ui.common.CardHeader(
+                icon = Sym.Timer,
+                title = stringResource(R.string.timer)
+            )
+            TimerTimeView(
                 modifier = Modifier
-                    .weight(2f)
-                    .padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.Center
-            ) {
-                AppTextLarge(
-                    text = stringResource(R.string.timer),
-                    modifier = Modifier.padding(start = 6.dp)
-                )
-                TimerTimeView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .clickable { showTimerDialog = true },
-                    timeText = makeLongString(state.timer)
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                SendTimerButton(
-                    modifier = Modifier.padding(0.dp),
-                    onClick = {
-                        timeModel.onAction(TimeAction.UpdateTimer(state.timer))
-                    },
-                    enabled = isTimerModified
-                )
-            }
+                    .fillMaxWidth()
+                    .clickable { showTimerDialog = true },
+                timeText = makeLongString(state.timer)
+            )
+            SendTimerButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    timeModel.onAction(TimeAction.UpdateTimer(state.timer))
+                },
+                enabled = isTimerModified
+            )
         }
     }
 

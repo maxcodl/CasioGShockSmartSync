@@ -1,6 +1,14 @@
 package org.avmedia.gshockGoogleSync.ui.time
 
+import org.avmedia.gshockGoogleSync.ui.common.Sym
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Watch
@@ -29,14 +37,20 @@ import org.avmedia.gshockGoogleSync.ui.common.WatchFeature
 @Composable
 fun TimeScreen(
     onOpenWatchList: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
     timeViewModel: TimeViewModel = hiltViewModel(),
 ) {
     val state by timeViewModel.state.collectAsState()
 
     GShockSmartSyncTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                TimeTitleRow(onOpenWatchList)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 6.dp),
+            ) {
+                TimeTitleRow(onOpenWatchList, onOpenProfile)
                 // The stored values are on screen; the watch's come in the background. Until the watch confirmed
                 // them they stay marked (and dimmed): "updating" while it is asked, else their age.
                 val mark = HomeSnapshotStore.mark(state, System.currentTimeMillis())
@@ -48,6 +62,8 @@ fun TimeScreen(
                     )
                 }
                 val dim = Modifier.alpha(if (state.fromStore) STORED_ALPHA else 1f)
+
+                WatchNameView(modifier = dim.fillMaxWidth())
 
                 LocalTimeView(
                     Modifier
@@ -63,18 +79,12 @@ fun TimeScreen(
                     )
                 }
 
-                WatchNameView(
-                    modifier =
-                        dim
-                            .fillMaxWidth()
-                            .weight(1f)
-                )
-
                 WatchInfoView(
                     modifier =
                         dim
                             .fillMaxWidth()
                 )
+                org.avmedia.gshockGoogleSync.ui.common.BottomInsetSpacer()
 
             }
         }
@@ -86,14 +96,24 @@ private const val STORED_ALPHA = 0.55f
 
 /** The title row of the Time tab: the watch list button top left ("Watches"), the title in the middle. */
 @Composable
-internal fun TimeTitleRow(onOpenWatchList: () -> Unit) {
+internal fun TimeTitleRow(onOpenWatchList: () -> Unit, onOpenProfile: () -> Unit = {}) {
     Box(modifier = Modifier.fillMaxWidth()) {
-        ScreenTitle(stringResource(id = R.string.time), Modifier.align(Alignment.Center))
-        IconButton(onClick = onOpenWatchList, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(
-                imageVector = Icons.Filled.Watch,
-                contentDescription = stringResource(id = R.string.watches),
-                tint = MaterialTheme.colorScheme.primary,
+        ScreenTitle(stringResource(id = R.string.time), Modifier.align(Alignment.CenterStart))
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            androidx.compose.material3.FilledTonalIconButton(onClick = onOpenWatchList, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    imageVector = Sym.Watch,
+                    contentDescription = stringResource(id = R.string.watches),
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            org.avmedia.gshockGoogleSync.ui.profile.ProfileAvatar(
+                size = 40.dp,
+                modifier = Modifier.clickable(onClick = onOpenProfile),
             )
         }
     }

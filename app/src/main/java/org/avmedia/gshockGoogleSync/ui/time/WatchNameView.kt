@@ -1,5 +1,8 @@
 package org.avmedia.gshockGoogleSync.ui.time
 
+import org.avmedia.gshockGoogleSync.theme.card
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import AppText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -42,15 +45,12 @@ fun WatchNameView(
     val state by timeModel.state.collectAsState()
 
     AppCard(
-        modifier = modifier
+        modifier = modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(40.dp.card()),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Box(modifier = Modifier.fillMaxHeight()) {
-            WatchName(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth(),
-                text = state.watchName
-            )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            WatchHero(state)
 
             if (state.isVoiceCommandSupported) {
                 AppCard(
@@ -138,3 +138,61 @@ fun PreviewWatchName() {
     WatchNameView(Modifier)
 }
 
+
+
+/** The watch at a glance: its picture, name, connection, battery and temperature. */
+@Composable
+private fun WatchHero(state: TimeState) {
+    val watchFeatureManager = org.avmedia.gshockGoogleSync.ui.common.LocalWatchFeatureManager.current
+    val name = state.watchName.ifBlank { "No watch" }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 28.dp, end = 12.dp, top = 24.dp, bottom = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            )
+            Row(
+                modifier = Modifier.padding(top = 20.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(
+                    text = "${state.batteryLevel}",
+                    style = MaterialTheme.typography.displayMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    color = if (state.batteryLevel in 1..19) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "% battery",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { state.batteryLevel / 100f },
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth(0.85f).height(8.dp),
+                color = if (state.batteryLevel in 1..19) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            if (watchFeatureManager.isFeatureSupported("time.temperature")) {
+                Text(
+                    text = "${state.temperature}\u00B0C on the wrist",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 14.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(org.avmedia.gshockGoogleSync.ui.others.watchImageResId(name)),
+            contentDescription = name,
+            modifier = Modifier.height(190.dp).padding(top = 28.dp),
+        )
+    }
+}
