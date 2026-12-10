@@ -48,7 +48,9 @@ fun AppNavigationHost(
                 PreConnectionScreen()
                 AppConnectionSpinner(
                     visible = state.showConnectionSpinner,
-                    modifier = Modifier.align(Alignment.Center)
+                    linkUp = sessionState.isSetupComplete,
+                    // Under the watch picture and its text, above the Add Watch button; in the middle it covered the picture.
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 130.dp, start = 24.dp, end = 24.dp)
                 )
             }
             AppScreen.CONTENT_SELECTOR -> ContentSelector(viewModel)
