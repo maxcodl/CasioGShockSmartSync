@@ -51,13 +51,23 @@ class NotificationMonitorService : NotificationListenerService() {
         // Forward notifications only while a watch session is Ready. Read from the Session at the
         // moment of use, so a recreated service instance cannot miss a connection event.
         if (!sessionManager.isReady) return
+        // Ongoing ones (media players, navigation, downloads) are not messages, whatever the mode; calls are kept.
+        val n = sbn.notification
+        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0 && n.category != Notification.CATEGORY_CALL) return
         // The connected watch's own choice: all apps (upstream's behaviour), only the chosen ones, or off. One App log
         // line per notification (app, sent or skipped and why); a watch without notifications gets nothing.
         val posted = PostedNotification(sbn.packageName, sbn.notification.flags, importanceOf(sbn))
         if (!forwarder(applicationContext).decide(posted, getAppName(sbn.packageName), packageName)) return
 
+        // A group's summary only repeats its messages, which are posted on their own.
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+
         processNotification(sbn)
             .onSuccess { notificationInfo ->
+                // The same title, text and time as the last send for this key is a progress or read-state update.
+                val signature = listOf(notificationInfo.title, notificationInfo.text, n.`when`).hashCode()
+                if (lastSent.size > 200) lastSent.clear()
+                if (lastSent.put(sbn.key, signature) == signature) return@onSuccess
                 Timber.i("Notification received: $notificationInfo")
                 createAppNotification(notificationInfo)
                     .let { appNotification ->
@@ -84,13 +94,45 @@ class NotificationMonitorService : NotificationListenerService() {
                 packageName = sbn.packageName,
                 appName = getAppName(sbn.packageName),
                 title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
-                text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() }
-                    ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty(),
+                text = latestBody(notification),
                 shortText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty(),
                 type = classifyNotificationType(sbn.packageName, notification),
                 timestamp = sbn.postTime
             )
         }
+
+    /**
+     * The newest message of a notification. A chat app keeps its last messages in the notification, oldest first, and a plain
+     * join of those lines sent an old one to the watch. So: the last chat message, else the short text (the newest in most
+     * apps), widened to the expanded text only when that is the same text in full, else the last bundled line.
+     */
+    private fun latestBody(n: Notification): String {
+        val extras = n.extras
+        val chat = runCatching {
+            val raw = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return@runCatching null
+            val last = Notification.MessagingStyle.Message.getMessagesFromBundleArray(raw).lastOrNull() ?: return@runCatching null
+            val text = last.text?.toString()?.takeIf { it.isNotBlank() } ?: return@runCatching null
+            val who = last.senderPerson?.name?.toString()
+            if (extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION) && !who.isNullOrBlank()) "$who: $text" else text
+        }.getOrNull()
+        if (chat != null) return chat
+        val short = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        val big = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
+        val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+        return when {
+            short.isNotBlank() && big.isNotBlank() && big.startsWith(short.trimEnd('…', '.', ' ')) -> big
+            short.isNotBlank() -> short
+            lines != null && lines.isNotEmpty() -> lines.last().toString()
+            else -> big
+        }
+    }
+
+    /** What was last sent for each notification key: an update that changed nothing the person sees is not sent again. */
+    private val lastSent = HashMap<String, Int>()
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        lastSent.remove(sbn.key)
+    }
 
     private fun getAppName(packageName: String): String {
         return try {
@@ -190,12 +232,49 @@ class NotificationMonitorService : NotificationListenerService() {
             context.startActivity(intent)
         }
 
-        fun createAppNotification(info: NotificationInfo): AppNotification {
+        /** [s] cut to at most [maxBytes] UTF-8 bytes (never in the middle of a character), ending in ".." when cut. */
+        internal fun truncateUtf8(s: String, maxBytes: Int): String {
+            if (s.toByteArray(Charsets.UTF_8).size <= maxBytes) return s
+            val room = maxBytes - 2
+            var out = StringBuilder()
+            var used = 0
+            for (cp in s.codePoints().toArray()) {
+                val ch = String(Character.toChars(cp))
+                val n = ch.toByteArray(Charsets.UTF_8).size
+                if (used + n > room) break
+                out.append(ch); used += n
+            }
+            return out.toString() + ".."
+        }
+
+        /** [s] without emoji, symbols and invisible joiners: the watch font has no glyph for them and draws a black block. */
+        internal fun withoutEmoji(s: String): String {
+            val sb = StringBuilder()
+            for (cp in s.codePoints().toArray()) {
+                val type = Character.getType(cp)
+                val drop = cp >= 0x1F000 || (cp >= 0x100 && (
+                    type == Character.OTHER_SYMBOL.toInt() || type == Character.FORMAT.toInt() ||
+                        type == Character.NON_SPACING_MARK.toInt() || type == Character.SURROGATE.toInt()))
+                if (!drop) sb.appendCodePoint(cp)
+            }
+            return sb.toString().replace(Regex("[ \\t]{2,}"), " ").trim()
+        }
+
+        fun createAppNotification(raw: NotificationInfo): AppNotification {
+            val isMove = org.avmedia.gshockapi.WatchInfo.protocol === org.avmedia.gshockapi.protocols.MoveProtocol
+            val info = if (isMove) raw.copy(title = withoutEmoji(raw.title), text = withoutEmoji(raw.text)) else raw
+            // Move-family watches (GBD-200 ...) show the first two lines on the watch. Messages get the sender in the first
+            // line and a 20 byte preview in the second, so the message reads at a glance. Everything else (calls, e-mail,
+            // other apps) keeps the app name in the first line and the title in the second.
+            val move = isMove && info.type == NotificationType.MESSAGE && info.text.isNotBlank()
+            val firstLine = if (move) info.title.ifBlank { info.appName } else info.appName
+            val titleLine = if (move) truncateUtf8(info.text.replace('\n', ' '), 20) else info.title
             return AppNotification(
-                title = info.title,
+                title = titleLine,
                 text = info.text,
-                shortText = info.shortText,
-                app = info.appName,
+                // Move watches: the app name goes in the subtitle slot (Gadgetbridge leaves it empty), so it is not lost.
+                shortText = if (move) truncateUtf8(info.appName, 32) else info.shortText,
+                app = firstLine,
                 type = info.type,
                 // The time zero padded: "%2d" put a space in the seconds below 10 (a broken frame time).
                 timestamp = org.avmedia.gshockapi.NotificationIds.timestamp(
