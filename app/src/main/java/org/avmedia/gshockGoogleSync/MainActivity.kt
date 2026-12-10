@@ -108,6 +108,7 @@ class MainActivity : ComponentActivity() {
                             if (!isInitialized) {
                                 bluetoothHelper.turnOnBLE {
                                     application.init()
+                                    askBatteryExemption()
                                     isInitialized = true
                                 }
                             }
@@ -132,6 +133,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Asks once to lift the battery limit, so the phone does not freeze the app and drop the watch. */
+    @android.annotation.SuppressLint("BatteryLife")
+    private fun askBatteryExemption() {
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        if (pm.isIgnoringBatteryOptimizations(packageName)) return
+        val key = "BatteryExemptionAsked"
+        if (org.avmedia.gshockGoogleSync.utils.LocalDataStorage.get(this, key) != null) return
+        org.avmedia.gshockGoogleSync.utils.LocalDataStorage.put(this, key, "true")
+        runCatching {
+            startActivity(
+                android.content.Intent(
+                    android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    android.net.Uri.parse("package:$packageName"),
+                )
+            )
+        }.onFailure { Timber.w(it, "Battery exemption request failed") }
     }
 
     private fun setupGlobalExceptionHandler() {
