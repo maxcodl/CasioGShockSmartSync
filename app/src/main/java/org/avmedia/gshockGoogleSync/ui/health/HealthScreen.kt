@@ -97,10 +97,15 @@ fun HealthScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // Steps card — shows Today, Hourly, and Daily panels all at once
-                        StepCounterView(
-                            modifier = Modifier.fillMaxWidth(),
-                            healthViewModel = healthViewModel
-                        )
+                        // The DW-H5600 keeps its gauge and hourly bars; the other watches get the expressive hero.
+                        if (WatchInfo.model == WatchInfo.WatchModel.DW_H5600) {
+                            StepCounterView(
+                                modifier = Modifier.fillMaxWidth(),
+                                healthViewModel = healthViewModel
+                            )
+                        } else {
+                            StepsHero(state, Modifier.fillMaxWidth())
+                        }
 
                         // DW-H5600 LifeLog details (nothing is shown for other watches)
                         DwH5600LifeLogCard(
@@ -109,21 +114,10 @@ fun HealthScreen(
                         )
 
                         // Offline Activity Tracker + local Health Connect + Readiness & Load dashboard
-                        org.avmedia.gshockGoogleSync.ui.common.AppCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Activity & Fitness Tracker", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    "On-device watch + Health Connect fusion, live GPS/step workout tracker, readiness & VO2max.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                org.avmedia.gshockGoogleSync.ui.common.AppButton(
-                                    text = "Open Fitness Tracker",
-                                    onClick = onOpenActivityTracker,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
+                        org.avmedia.gshockGoogleSync.ui.common.LinkCard(
+                            org.avmedia.gshockGoogleSync.ui.common.Sym.Timer, "Fitness tracker",
+                            "Workouts, readiness and VO2max", index = 4, onClick = onOpenActivityTracker,
+                        )
 
                         // Week and month charts, calendar and export of what the watch and local tracker stored
                         if (WatchInfo.model == WatchInfo.WatchModel.DW_H5600 || WatchInfo.hasStepCounter) {
@@ -187,16 +181,8 @@ private fun MoveActivityLogsCard(
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Activity & GPS logs", style = MaterialTheme.typography.titleMedium)
-                ButtonData(
-                    text = if (loading) "Syncing..." else "Sync logs",
-                    onClick = onSync,
-                    enabled = !loading,
-                ).let { btn ->
-                    org.avmedia.gshockGoogleSync.ui.common.AppButton(
-                        text = btn.text,
-                        onClick = btn.onClick,
-                        enabled = btn.enabled,
-                    )
+                androidx.compose.material3.FilledTonalButton(onClick = onSync, enabled = !loading) {
+                    Text(if (loading) "Syncing..." else "Sync logs")
                 }
             }
             if (logs.isEmpty()) {
