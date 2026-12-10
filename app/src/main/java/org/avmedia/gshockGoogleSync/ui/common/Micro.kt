@@ -126,25 +126,33 @@ fun Modifier.magnetic(strength: Float = 0.14f, maxPull: Dp = 8.dp): Modifier = c
     }.graphicsLayer { translationX = offset.value.x; translationY = offset.value.y }
 }
 
-/** 06 Spotlight: a soft light follows the finger across the element while touched. Never consumes touches. */
-fun Modifier.touchSpotlight(color: Color = Color.White, radius: Dp = 150.dp, intensity: Float = 0.16f): Modifier = composed {
-    var pos by remember { mutableStateOf(Offset.Unspecified) }
-    var last by remember { mutableStateOf(Offset.Zero) }
-    val a by animateFloatAsState(if (pos.isSpecified) 1f else 0f, tween(260), label = "spot")
+private class SpotlightHolder {
+    var center: Offset = Offset.Zero
+}
+
+/** 06 Spotlight: a soft light follows the finger across the element while touched (draw-phase only, zero recomposition). */
+fun Modifier.touchSpotlight(color: Color = Color.White, radius: Dp = 150.dp, intensity: Float = 0.14f): Modifier = composed {
+    val holder = remember { SpotlightHolder() }
+    val alpha = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
     val r = with(LocalDensity.current) { radius.toPx() }
     pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            pos = down.position; last = down.position
+            holder.center = down.position
+            scope.launch { alpha.animateTo(1f, tween(160)) }
             do {
                 val e = awaitPointerEvent(PointerEventPass.Initial)
-                e.changes.firstOrNull()?.let { pos = it.position; last = it.position }
+                e.changes.firstOrNull()?.let { holder.center = it.position }
             } while (e.changes.any { it.pressed })
-            pos = Offset.Unspecified
+            scope.launch { alpha.animateTo(0f, tween(240)) }
         }
     }.drawWithContent {
         drawContent()
-        if (a > 0.01f) drawRect(Brush.radialGradient(listOf(color.copy(alpha = intensity * a), Color.Transparent), center = last, radius = r))
+        val a = alpha.value
+        if (a > 0.01f) {
+            drawRect(Brush.radialGradient(listOf(color.copy(alpha = intensity * a), Color.Transparent), center = holder.center, radius = r))
+        }
     }
 }
 
