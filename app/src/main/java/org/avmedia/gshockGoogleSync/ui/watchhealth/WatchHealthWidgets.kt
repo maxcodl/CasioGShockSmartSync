@@ -187,7 +187,7 @@ fun TimeDialog(
 
 fun hhmm(time: Pair<Int, Int>): String = "%02d:%02d".format(time.first, time.second)
 
-/** Rows that open the Watch face, Watch health, Notification and Workout settings screens (DW-H5600 family only). */
+/** Rows that open Watch face, Tide, Watch health, Notification, and Activity settings when supported by the watch. */
 @Composable
 fun WatchHealthLinks(
     onOpenWatchFace: () -> Unit,
@@ -195,10 +195,13 @@ fun WatchHealthLinks(
     onOpenNotifications: () -> Unit = {},
     onOpenWorkouts: () -> Unit = {},
     onOpenTide: () -> Unit = {},
+    showHealthFamily: Boolean = true,
+    showNotifications: Boolean = true,
+    showTide: Boolean = true,
 ) {
-    ValueRow(title = "Watch face", value = ">", onClick = onOpenWatchFace)
-    ValueRow(title = "Tide", value = ">", onClick = onOpenTide)
-    ValueRow(title = "Watch health settings", value = ">", onClick = onOpenWatchHealth)
-    ValueRow(title = "Notification settings", value = ">", onClick = onOpenNotifications)
-    ValueRow(title = "Activity settings", value = ">", onClick = onOpenWorkouts)
+    if (showHealthFamily) ValueRow(title = "Watch face", value = ">", onClick = onOpenWatchFace)
+    if (showTide) ValueRow(title = "Tide", value = ">", onClick = onOpenTide)
+    if (showHealthFamily) ValueRow(title = "Watch health settings", value = ">", onClick = onOpenWatchHealth)
+    if (showNotifications) ValueRow(title = "Notification settings", value = ">", onClick = onOpenNotifications)
+    if (showHealthFamily) ValueRow(title = "Activity settings", value = ">", onClick = onOpenWorkouts)
 }

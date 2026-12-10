@@ -9,13 +9,21 @@ import org.avmedia.gshockapi.WatchInfo
 import org.avmedia.gshockapi.casio.ConnectionKeepAlive
 import org.avmedia.gshockapi.io.ActivityItemCodec
 import org.avmedia.gshockapi.io.H5600HealthIO
+import org.avmedia.gshockapi.io.MoveActivityLogIO
 import org.avmedia.gshockapi.io.RawSettingIO
 import org.avmedia.gshockapi.io.SafeSettingWrite
 import org.avmedia.gshockapi.io.SettingWriteResult
 import org.avmedia.gshockapi.io.TideSettingCodec
+import org.avmedia.gshockapi.io.TideTransferIO
 
 /** True when the connected watch is of the DW-H5600 family (the one whose settings these screens know). */
 fun isH5600Watch(): Boolean = WatchInfo.isH5600Family(WatchInfo.name)
+
+/** True when the connected watch supports Tide settings/graph (0x2E). */
+fun hasTideWatch(): Boolean = WatchInfo.hasTideFor(WatchInfo.name)
+
+/** True when the connected watch supports notification sound/vibration/manager settings (0x42 / 0x3D). */
+fun hasWatchNotificationSettings(): Boolean = isH5600Watch() || WatchInfo.hasAppNotifications
 
 /** What a screen says when the watch's answer is not in the layout the app knows (the bytes are in the App log). */
 const val NOT_UNDERSTOOD = "The watch's answer is not in the layout the app knows. The App log has the details."
@@ -31,7 +39,7 @@ class WatchSettingsAccess @Inject constructor() {
     private val writer: SafeSettingWrite = RawSettingIO.safeWriter(read = { read(it) })
 
     val isBusy: Boolean
-        get() = H5600HealthIO.isActive || H5600Session.inFlight.get()
+        get() = H5600HealthIO.isActive || TideTransferIO.isActive || MoveActivityLogIO.isActive || H5600Session.inFlight.get()
 
     /** Why the last read of each code gave nothing: a refusal with its status, a timeout, or the raw bytes of an answer that is too short. */
     private val problems = java.util.concurrent.ConcurrentHashMap<Int, String>()

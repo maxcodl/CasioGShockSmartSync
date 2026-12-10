@@ -48,6 +48,7 @@ import org.avmedia.gshockGoogleSync.notifications.InstalledAppsCache
 import org.avmedia.gshockGoogleSync.notifications.NotificationAccess
 import org.avmedia.gshockGoogleSync.notifications.PhoneNotificationMode
 import org.avmedia.gshockGoogleSync.watch.CurrentWatch
+import org.avmedia.gshockapi.WatchInfo
 
 /**
  * "Phone notifications on the watch" for the connected watch: All apps (upstream's behaviour, the default), Only selected
@@ -57,7 +58,12 @@ import org.avmedia.gshockGoogleSync.watch.CurrentWatch
 fun PhoneNotificationsCard() {
     val context = LocalContext.current
     val watch = remember { CurrentWatch.key() }
-    val supported = remember(watch) { org.avmedia.gshockGoogleSync.plugins.WatchCapabilities.notificationsSupported(context, watch) != false }
+    val liveSupported = remember(watch) {
+        CurrentWatch.key() == watch && WatchInfo.hasAppNotifications
+    }
+    val supported = remember(watch, liveSupported) {
+        liveSupported || org.avmedia.gshockGoogleSync.plugins.WatchCapabilities.notificationsSupported(context, watch) != false
+    }
     if (watch.isBlank() || !supported) return
     val settings = remember { AppStores.phoneNotifications(context) }
     var mode by remember(watch) { mutableStateOf(settings.mode(watch)) }

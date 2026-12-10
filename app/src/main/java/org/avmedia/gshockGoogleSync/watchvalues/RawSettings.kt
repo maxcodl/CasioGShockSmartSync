@@ -2,6 +2,8 @@ package org.avmedia.gshockGoogleSync.watchvalues
 
 import org.avmedia.gshockGoogleSync.ui.health.H5600Session
 import org.avmedia.gshockapi.io.H5600HealthIO
+import org.avmedia.gshockapi.io.MoveActivityLogIO
+import org.avmedia.gshockapi.io.TideTransferIO
 
 /**
  * Casio setting request codes read raw (hex, not decoded), so the bytes can be matched against what is
@@ -12,10 +14,11 @@ object RawSettings {
     val CODES: List<Int> = listOf(
         0x51, 0x52, 0x41, 0x50, 0x82, 0x4F, 0x4A, 0x38, 0x59, 0x4E, 0x54,
         0x55, 0x57, 0x58, 0x40, 0x44, 0x2A, 0x2E, 0x45, 0x43, 0x13, 0x42, 0x3D, 0x53,
+        0x11, 0x1A, 0x35, 0x37, 0x48, 0x4C, 0x80, 0x83, 0x84,
     )
 
     /** The codes the decoded features (face, health settings) read, whatever the raw switch says. */
-    val DECODED_CODES: List<Int> = listOf(0x51, 0x41, 0x4F, 0x13, 0x43, 0x45, 0x50, 0x42, 0x3D, 0x53)
+    val DECODED_CODES: List<Int> = listOf(0x51, 0x41, 0x4F, 0x13, 0x43, 0x45, 0x50, 0x42, 0x3D, 0x53, 0x11)
 
     /** What a sync may read: the whole table only while the raw switch is on. */
     fun codesFor(rawOn: Boolean): List<Int> = if (rawOn) CODES else DECODED_CODES
@@ -31,9 +34,9 @@ object RawSettings {
 
     fun variable(code: Int): String = "watch.raw.${name(code)}"
 
-    /** Never read while a LifeLog transfer runs: both use the same link. */
+    /** Never read while a LifeLog, tide, or activity-log transfer runs: all use the same link. */
     val shared = RawSettingsReader(
-        busy = { H5600HealthIO.isActive || H5600Session.inFlight.get() },
+        busy = { H5600HealthIO.isActive || TideTransferIO.isActive || MoveActivityLogIO.isActive || H5600Session.inFlight.get() },
         watch = { org.avmedia.gshockGoogleSync.watch.CurrentWatch.key() },
     )
 }

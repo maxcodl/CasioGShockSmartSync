@@ -504,4 +504,9 @@ constructor(
             }
         }
     }
+
+    fun resetHands() {
+        api.resetHand()
+        AppSnackbar("Hand reset command sent to the watch")
+    }
 }

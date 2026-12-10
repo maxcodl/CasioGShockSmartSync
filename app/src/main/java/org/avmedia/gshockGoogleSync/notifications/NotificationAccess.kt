@@ -24,8 +24,9 @@ object NotificationAccess {
     /** The warning for the connected (else the last) watch's setting; null when access is on or the setting is off. */
     fun warning(context: Context, watch: String = CurrentWatch.keyOrLast(context)): String? = when {
         watch.isBlank() -> null
-        // A watch that cannot show notifications (the OCW-S7000) needs no access.
-        org.avmedia.gshockGoogleSync.plugins.WatchCapabilities.notificationsSupported(context, watch) == false -> null
+        // A watch that cannot show notifications (e.g. OCW-S7000) needs no access.
+        !(CurrentWatch.key() == watch && org.avmedia.gshockapi.WatchInfo.hasAppNotifications) &&
+            org.avmedia.gshockGoogleSync.plugins.WatchCapabilities.notificationsSupported(context, watch) == false -> null
         else -> check(context).warning(AppStores.phoneNotifications(context).mode(watch))
     }
 

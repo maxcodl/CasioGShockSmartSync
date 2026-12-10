@@ -66,7 +66,12 @@ class WatchFeatureManager @Inject constructor(
         "time.timer" to { WatchInfo.hasTimer },
         "alarms" to { WatchInfo.alarmCount > 0 },
         "actions.configurable" to { WatchInfo.hasScratchpad },
-        "settings.watch_settings" to { WatchInfo.hasWatchSettings }
+        "settings.watch_settings" to { WatchInfo.hasWatchSettings },
+        "watch.tide" to { WatchInfo.hasTide },
+        "actions.hand_reset" to {
+            WatchInfo.protocol is org.avmedia.gshockapi.protocols.MoveProtocol ||
+                WatchInfo.protocol is org.avmedia.gshockapi.protocols.H5600Protocol
+        },
     )
 
     // To support a new WatchInfo string field: add one line here.

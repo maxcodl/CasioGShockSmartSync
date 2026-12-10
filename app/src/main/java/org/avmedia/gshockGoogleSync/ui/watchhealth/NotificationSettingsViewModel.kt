@@ -9,17 +9,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.avmedia.gshockapi.io.NotificationManagerCodec
 import org.avmedia.gshockapi.io.NotificationSoundCodec
 
 data class NotificationSettingsUi(
     val working: Boolean = false,
     val message: String? = null,
     val sounds: NotificationSoundCodec.Setting? = null,
+    val manager: NotificationManagerCodec.Setting? = null,
 )
 
 /**
- * The Notification settings screen. Reads 0x42; every write is read, changed in its decoded fields only, written
- * and read back by [WatchSettingsAccess].
+ * The Notification settings screen. Reads 0x42 (sounds/vibration) and 0x3D (language, off at night, pop-up size);
+ * every write is read, changed in its decoded fields only, written and read back by [WatchSettingsAccess].
  */
 @HiltViewModel
 class NotificationSettingsViewModel @Inject constructor(private val access: WatchSettingsAccess) : ViewModel() {
@@ -40,10 +42,19 @@ class NotificationSettingsViewModel @Inject constructor(private val access: Watc
 
     private suspend fun readAll() {
         val sounds = access.read(NotificationSoundCodec.CODE)?.let { NotificationSoundCodec.parse(it) }
+        val manager = access.read(NotificationManagerCodec.CODE)?.let { NotificationManagerCodec.parse(it) }
         _ui.update {
+            val failedMessage =
+                if (sounds == null && manager == null) {
+                    access.explain(NotificationSoundCodec.CODE, NotificationManagerCodec.CODE)
+                        ?: "The watch did not answer. Connect the watch and try again."
+                } else {
+                    it.message
+                }
             it.copy(
                 sounds = sounds,
-                message = if (sounds == null) (access.explain(NotificationSoundCodec.CODE) ?: "The watch did not answer. Connect the watch and try again.") else it.message,
+                manager = manager,
+                message = failedMessage,
             )
         }
     }
@@ -60,11 +71,32 @@ class NotificationSettingsViewModel @Inject constructor(private val access: Watc
 
     fun setPattern(pattern: Int) = sound("Sound pattern", NotificationSoundCodec.PATTERN_BYTES) { NotificationSoundCodec.withPattern(it, pattern) }
 
+    fun setLanguage(language: Int) =
+        managerSetting("Notification language", NotificationManagerCodec.LANGUAGE_BYTES) { NotificationManagerCodec.withLanguage(it, language) }
+
+    fun setOffAtNight(mode: Int) =
+        managerSetting("Off at night", NotificationManagerCodec.NIGHT_BYTES) { NotificationManagerCodec.withOffAtNight(it, mode) }
+
     private fun sound(what: String, touched: Set<Int>, change: (ByteArray) -> ByteArray?) {
         if (_ui.value.working) return
         viewModelScope.launch {
             _ui.update { it.copy(working = true, message = null) }
             val result = access.update(NotificationSoundCodec.CODE, touched, change)
+            readAll()
+            _ui.update { it.copy(working = false, message = result.text(what)) }
+        }
+    }
+
+    private fun managerSetting(what: String, touched: Set<Int>, change: (ByteArray) -> ByteArray?) {
+        if (_ui.value.working) return
+        viewModelScope.launch {
+            _ui.update { it.copy(working = true, message = null) }
+            val result = access.update(
+                NotificationManagerCodec.CODE,
+                touched,
+                change,
+                expectedBack = NotificationManagerCodec::expectedBack,
+            )
             readAll()
             _ui.update { it.copy(working = false, message = result.text(what)) }
         }

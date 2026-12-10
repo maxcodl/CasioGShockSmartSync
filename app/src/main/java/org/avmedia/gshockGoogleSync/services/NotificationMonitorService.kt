@@ -84,7 +84,8 @@ class NotificationMonitorService : NotificationListenerService() {
                 packageName = sbn.packageName,
                 appName = getAppName(sbn.packageName),
                 title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
-                text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty(),
+                text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() }
+                    ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty(),
                 shortText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty(),
                 type = classifyNotificationType(sbn.packageName, notification),
                 timestamp = sbn.postTime
@@ -102,9 +103,18 @@ class NotificationMonitorService : NotificationListenerService() {
     }
 
     private val knownAppCategories = mapOf(
+        "com.google.android.dialer" to NotificationType.PHONE_CALL,
+        "com.samsung.android.dialer" to NotificationType.PHONE_CALL,
+        "com.android.dialer" to NotificationType.PHONE_CALL,
+        "com.android.incallui" to NotificationType.PHONE_CALL,
         "com.google.android.calendar" to NotificationType.CALENDAR,
         "com.google.android.gm" to NotificationType.EMAIL,
+        "com.microsoft.office.outlook" to NotificationType.EMAIL,
         "com.whatsapp" to NotificationType.MESSAGE,
+        "org.thoughtcrime.securesms" to NotificationType.MESSAGE,
+        "org.telegram.messenger" to NotificationType.MESSAGE,
+        "com.discord" to NotificationType.MESSAGE,
+        "com.slack" to NotificationType.MESSAGE,
         "com.google.android.apps.messaging" to NotificationType.MESSAGE,
         "com.facebook.messenger" to NotificationType.MESSAGE,
         "com.facebook.katana" to NotificationType.GENERIC,      // Social

@@ -7,6 +7,7 @@ import org.avmedia.gshockapi.io.BasicHealthFieldsCodec
 import org.avmedia.gshockapi.io.HeartRateSettingCodec
 import org.avmedia.gshockapi.io.LengthUnit
 import org.avmedia.gshockapi.io.LightSettingsCodec
+import org.avmedia.gshockapi.io.MoveSettingCodecs
 import org.avmedia.gshockapi.io.NotificationManagerCodec
 import org.avmedia.gshockapi.io.NotificationSoundCodec
 import org.avmedia.gshockapi.io.PhysicalSettingsCodec
@@ -183,6 +184,28 @@ object WatchSettingRegistry {
         WatchSetting("notification_off_at_night", SettingType.Whole(0..3), NotificationManagerCodec.CODE, NotificationManagerCodec.NIGHT_BYTES,
             { f -> NotificationManagerCodec.parse(f)?.offAtNight },
             { f, v -> NotificationManagerCodec.withOffAtNight(f, v as Int) }, NotificationManagerCodec::expectedBack),
+        WatchSetting("ble_alert_call", SettingType.Whole(0..3), MoveSettingCodecs.BLE_CODE, MoveSettingCodecs.BLE_FLAG_BYTE_1,
+            { f -> MoveSettingCodecs.parseBleAlertFlags(f)?.call },
+            { f, v -> MoveSettingCodecs.withBleCallAlert(f, v as Int) }),
+        WatchSetting("ble_alert_mail", SettingType.Whole(0..3), MoveSettingCodecs.BLE_CODE, MoveSettingCodecs.BLE_FLAG_BYTE_1,
+            { f -> MoveSettingCodecs.parseBleAlertFlags(f)?.mail },
+            { f, v -> MoveSettingCodecs.withBleMailAlert(f, v as Int) }),
+        WatchSetting("ble_alert_sns", SettingType.Whole(0..3), MoveSettingCodecs.BLE_CODE, MoveSettingCodecs.BLE_FLAG_BYTE_3,
+            { f -> MoveSettingCodecs.parseBleAlertFlags(f)?.sns },
+            { f, v -> MoveSettingCodecs.withBleSnsAlert(f, v as Int) }),
+        WatchSetting("ble_alert_vibration", SettingType.Whole(0..15), MoveSettingCodecs.BLE_CODE, MoveSettingCodecs.BLE_FLAG_BYTE_4,
+            { f -> MoveSettingCodecs.parseBleAlertFlags(f)?.vibration },
+            { f, v -> MoveSettingCodecs.withBleAlertVibration(f, v as Int) }),
+        bool("ble_auto_reconnect", MoveSettingCodecs.BLE_CODE, MoveSettingCodecs.BLE_RECONNECT_BYTES,
+            { f -> MoveSettingCodecs.parseBleConnectionSettings(f)?.autoReconnectEnabled }, MoveSettingCodecs::withBleAutoReconnectEnabled),
+        clock("ble_auto_reconnect_time", MoveSettingCodecs.BLE_CODE, MoveSettingCodecs.BLE_RECONNECT_BYTES,
+            { f -> MoveSettingCodecs.parseBleConnectionSettings(f)?.let { it.reconnectHour to it.reconnectMinute } },
+            MoveSettingCodecs::withBleAutoReconnectTime),
+        number("ble_connecting_period", 0..255, MoveSettingCodecs.BLE_CODE, MoveSettingCodecs.BLE_CONNECT_PERIOD_BYTES,
+            read = { f -> MoveSettingCodecs.parseBleConnectionSettings(f)?.connectingPeriod },
+            change = MoveSettingCodecs::withBleConnectingPeriod),
+        bool("ble_high_performance", MoveSettingCodecs.BLE_CODE, MoveSettingCodecs.BLE_PERF_BYTES,
+            { f -> MoveSettingCodecs.parseBleConnectionSettings(f)?.highPerformanceMode }, MoveSettingCodecs::withBleHighPerformanceMode),
     ) + ACTIVITY_SETTINGS
 
     private val BY_KEY = ALL.associateBy { it.key }
