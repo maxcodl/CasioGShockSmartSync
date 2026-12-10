@@ -4,10 +4,19 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.avmedia.gshockGoogleSync.utils.LocalDataStorage
 
 /** Appearance choices, kept in the app's storage. Reading a property in a composable recomposes it on change. */
 object ThemePrefs {
+    private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var glassPersistJob: Job? = null
+    private var cornerPersistJob: Job? = null
     private const val KEY_AMOLED = "ThemeAmoled"
     private const val KEY_DYNAMIC = "ThemeDynamic"
     private const val KEY_PALETTE = "ThemePalette"
@@ -100,19 +109,25 @@ object ThemePrefs {
     ) {
         edgeWidth = edgeW; edgeAlpha = edgeA; edgeStyle = edgeS
         shadowSize = shadowSz; shadowStrength = shadowSt; glowSize = glowSz; glowStrength = glowSt
-        putF(context, "GlassEdgeW", edgeW); putF(context, "GlassEdgeA", edgeA)
-        LocalDataStorage.put(context, "GlassEdgeS", edgeS.toString())
-        putF(context, "GlassShadowSz", shadowSz); putF(context, "GlassShadowSt", shadowSt)
-        putF(context, "GlassGlowSz", glowSz); putF(context, "GlassGlowSt", glowSt)
         glassBlur = blur; glassLensHeight = lensHeight; glassLensAmount = lensAmount
         glassDepth = depth; glassDispersion = dispersion; glassVibrancy = vibrancy
         glassBrightness = brightness; glassContrast = contrast; glassSaturation = saturation; glassTint = tint
-        putF(context, "GlassBlur", blur); putF(context, "GlassLensH", lensHeight); putF(context, "GlassLensA", lensAmount)
-        LocalDataStorage.put(context, "GlassDepth", depth.toString())
-        LocalDataStorage.put(context, "GlassDisp", dispersion.toString())
-        LocalDataStorage.put(context, "GlassVib", vibrancy.toString())
-        putF(context, "GlassBright", brightness); putF(context, "GlassContrast", contrast)
-        putF(context, "GlassSat", saturation); putF(context, "GlassTint", tint)
+
+        val appCtx = context.applicationContext
+        glassPersistJob?.cancel()
+        glassPersistJob = persistScope.launch {
+            delay(150)
+            putF(appCtx, "GlassEdgeW", edgeW); putF(appCtx, "GlassEdgeA", edgeA)
+            LocalDataStorage.put(appCtx, "GlassEdgeS", edgeS.toString())
+            putF(appCtx, "GlassShadowSz", shadowSz); putF(appCtx, "GlassShadowSt", shadowSt)
+            putF(appCtx, "GlassGlowSz", glowSz); putF(appCtx, "GlassGlowSt", glowSt)
+            putF(appCtx, "GlassBlur", blur); putF(appCtx, "GlassLensH", lensHeight); putF(appCtx, "GlassLensA", lensAmount)
+            LocalDataStorage.put(appCtx, "GlassDepth", depth.toString())
+            LocalDataStorage.put(appCtx, "GlassDisp", dispersion.toString())
+            LocalDataStorage.put(appCtx, "GlassVib", vibrancy.toString())
+            putF(appCtx, "GlassBright", brightness); putF(appCtx, "GlassContrast", contrast)
+            putF(appCtx, "GlassSat", saturation); putF(appCtx, "GlassTint", tint)
+        }
     }
 
     fun resetGlass(context: Context) =
@@ -124,8 +139,13 @@ object ThemePrefs {
         button: Float = buttonCorners, nav: Float = navCorners,
     ) {
         cardCorners = card; controlCorners = control; buttonCorners = button; navCorners = nav
-        putF(context, "RadCard", card); putF(context, "RadControl", control)
-        putF(context, "RadButton", button); putF(context, "RadNav", nav)
+        val appCtx = context.applicationContext
+        cornerPersistJob?.cancel()
+        cornerPersistJob = persistScope.launch {
+            delay(150)
+            putF(appCtx, "RadCard", card); putF(appCtx, "RadControl", control)
+            putF(appCtx, "RadButton", button); putF(appCtx, "RadNav", nav)
+        }
     }
 
     fun resetCorners(context: Context) = setCorners(context, 1f, 1f, 1f, 34f)

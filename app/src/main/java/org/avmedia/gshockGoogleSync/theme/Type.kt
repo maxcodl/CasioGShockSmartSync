@@ -64,17 +64,17 @@ val Typography = Typography(
     ),
     titleLarge = TextStyle(
         fontFamily = AppFont,
-        fontWeight = FontWeight.Medium,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
         letterSpacing = 0.sp
     ),
     titleMedium = TextStyle(
         fontFamily = AppFont,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.15.sp
+        lineHeight = 22.sp,
+        letterSpacing = 0.1.sp
     ),
     titleSmall = TextStyle(
         fontFamily = AppFont,
@@ -146,3 +146,14 @@ fun typographyFor(f: FontFamily): Typography = with(Typography) {
         labelSmall = labelSmall.copy(fontFamily = f),
     )
 }
+
+private val CACHED_TYPOGRAPHY: Map<String, Typography> = mapOf(
+    "flex" to typographyFor(AppFont),
+    "system" to typographyFor(FontFamily.Default),
+    "serif" to typographyFor(FontFamily.Serif),
+    "mono" to typographyFor(FontFamily.Monospace),
+)
+
+/** Returns a cached [Typography] for [choice] without allocating new TextStyles on recomposition. */
+fun cachedTypographyFor(choice: String): Typography =
+    CACHED_TYPOGRAPHY[choice] ?: CACHED_TYPOGRAPHY.getValue("flex")

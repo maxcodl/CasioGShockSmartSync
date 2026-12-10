@@ -1,9 +1,9 @@
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -33,21 +33,28 @@ fun AppText(
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
-    style: TextStyle = TextStyle.Default
+    style: TextStyle = TextStyle.Default,
 ) {
-    val currentFontScale = LocalDensity.current.fontScale
-    val fixedFontSizeStyle = TextStyle(
-        fontSize = (fontSize / currentFontScale),
-        color = color
+    val base = MaterialTheme.typography.bodyMedium
+    val resolvedColor = when {
+        color != Color.Unspecified -> color
+        style.color != Color.Unspecified -> style.color
+        else -> LocalContentColor.current
+    }
+    val effectiveStyle = base.merge(
+        TextStyle(
+            fontSize = fontSize,
+            color = resolvedColor,
+            fontFamily = fontFamily ?: base.fontFamily,
+        ),
     ).merge(style)
 
     Text(
         text = text,
         modifier = modifier,
-        style = fixedFontSizeStyle,
+        style = effectiveStyle,
         fontStyle = fontStyle,
         fontWeight = fontWeight,
-        fontFamily = fontFamily,
         letterSpacing = letterSpacing,
         textDecoration = textDecoration,
         textAlign = textAlign,
@@ -56,6 +63,6 @@ fun AppText(
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
-        onTextLayout = onTextLayout
+        onTextLayout = onTextLayout,
     )
 }

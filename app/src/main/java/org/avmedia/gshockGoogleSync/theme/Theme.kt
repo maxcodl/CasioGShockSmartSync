@@ -107,23 +107,23 @@ fun GShockSmartSyncTheme(
 
     val view = LocalView.current
     if (!view.isInEditMode) {
-        SideEffect {
+        androidx.compose.runtime.LaunchedEffect(view, darkTheme) {
             val activity = view.context as? Activity
             val window = activity?.window
 
             if (window != null) {
-                // Configure light or dark appearance for the status bar icons
                 val insetsController = WindowCompat.getInsetsController(window, view)
                 insetsController.isAppearanceLightStatusBars = !darkTheme
             }
         }
     }
 
+    val shapes = androidx.compose.runtime.remember(ThemePrefs.controlCorners) { scaledShapes(ThemePrefs.controlCorners) }
     MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
-            shapes = scaledShapes(ThemePrefs.controlCorners),
-            typography = typographyFor(fontFamilyFor(ThemePrefs.appFont)),
+            shapes = shapes,
+            typography = cachedTypographyFor(ThemePrefs.appFont),
             content = content
     )
 }
