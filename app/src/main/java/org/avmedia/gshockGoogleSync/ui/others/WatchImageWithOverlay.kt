@@ -191,12 +191,12 @@ private fun buttonSpots(imageResId: Int): ButtonSpots =
     if (imageResId == R.drawable.gbd_200) {
         // Top buttons (DISP left, START right) sit higher than the bottom ones (MODE left, LAP right).
         ButtonSpots(
-            leftX = 0.0f, rightX = 1.0f,
+            leftX = 0.06f, rightX = 0.94f,
             pointers = listOf(
-                Pointer(1, fromLeft = true, y = 0.398f),   // DISP
-                Pointer(2, fromLeft = true, y = 0.556f),   // MODE
-                Pointer(3, fromLeft = false, y = 0.398f),  // START
-                Pointer(4, fromLeft = false, y = 0.556f),  // LAP: runs Actions
+                Pointer(1, fromLeft = true, y = 0.319f),   // DISP
+                Pointer(2, fromLeft = true, y = 0.635f),   // MODE
+                Pointer(3, fromLeft = false, y = 0.319f),  // START
+                Pointer(4, fromLeft = false, y = 0.635f),  // LAP: runs Actions
             ),
         )
     } else {

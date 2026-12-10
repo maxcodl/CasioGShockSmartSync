@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
@@ -116,6 +117,17 @@ private fun sceneAt(script: WatchScript, t: Float, connected: Boolean): Scene = 
     )
 }
 
+// The watch itself, as in the supplied artwork.
+private val STRAP = Color(0xFF18181C)
+private val STRAP_CAP = Color(0xFF121215)
+private val GROOVE = Color(0xFF0F0F12)
+private val CASE = Color(0xFF212126)
+private val BEZEL = Color(0xFF2E2E35)
+private val RECESS = Color(0xFF17171B)
+private val CHIN = Color(0xFF24242A)
+private val BUTTON = Color(0xFF3A3A42)
+private val LIGHT_BUTTON = Color(0xFF8C8C94)
+
 // The LCD is a fixed memory-in-pixel panel, so its colours do not follow the theme.
 private val CRYSTAL = Color(0xFF0A0A0C)
 private val LCD_BG = Color(0xFF141517)
@@ -126,9 +138,12 @@ private val LCD_INK_DIM = Color(0xFFC2C2C7)
 /** The outlines of the drawing, in a 320 x 480 space. */
 private class WatchPaths {
     private fun p(d: String): Path = PathParser().parsePathString(d).toPath()
-    val topStrap = p("M98 14 C142 10, 178 10, 222 14 Q236 16 242 28 L256 64 H64 L78 28 Q84 16 98 14 Z")
-    val botStrap = p("M64 416 H256 L242 452 Q236 464 222 466 C178 470, 142 470, 98 466 Q84 464 78 452 Z")
-    val mainCase = p("M68 64 H252 L262 88 Q272 98 272 114 L280 134 L302 174 Q310 182 310 192 V208 L302 212 V246 L310 250 V266 Q310 276 302 284 L280 324 L272 344 Q272 360 262 372 L252 416 H68 L58 372 Q48 360 48 344 L40 324 L18 284 Q10 276 10 266 V250 L18 246 V212 L10 208 V192 Q10 182 18 174 L40 134 L48 114 Q48 98 58 88 Z")
+    val topStrap = p("M100 14 C142 10, 178 10, 220 14 Q233 16 239 28 L250 62 H70 L81 28 Q87 16 100 14 Z")
+    val topCap = p("M76 62 H244 L248 70 H72 Z")
+    val botStrap = p("M70 418 H250 L239 452 Q233 464 220 466 C178 470, 142 470, 100 466 Q87 464 81 452 Z")
+    val botCap = p("M72 410 H248 L244 418 H76 Z")
+    val mainCase = p("M68 70 H252 L262 92 Q272 102 272 118 L280 136 L300 174 Q306 182 306 192 V208 L298 213 V245 L306 250 V266 Q306 276 300 284 L280 322 L272 340 Q272 356 262 368 L252 410 H68 L58 368 Q48 356 48 340 L40 322 L20 284 Q14 276 14 266 V250 L22 245 V213 L14 208 V192 Q14 182 20 174 L40 136 L48 118 Q48 102 58 92 Z")
+    val recess = p("M104 128 H216 Q229 128 239 138 L259 162 Q267 173 267 187 V271 Q267 285 259 296 L239 320 Q229 330 216 330 H104 Q91 330 81 320 L61 296 Q53 285 53 271 V187 Q53 173 61 162 L81 138 Q91 128 104 128 Z")
     val bezel = p("M98 97 H222 Q241 97 255 110 L287 149 Q297 162 297 181 V277 Q297 296 287 309 L255 348 Q241 361 222 361 H98 Q79 361 65 348 L33 309 Q23 296 23 277 V181 Q23 162 33 149 L65 110 Q79 97 98 97 Z")
     val crystal = p("M107 136 H213 Q225 136 234 145 L252 167 Q259 177 259 190 V268 Q259 281 252 291 L234 313 Q225 322 213 322 H107 Q95 322 86 313 L68 291 Q61 281 61 268 V190 Q61 177 68 167 L86 145 Q95 136 107 136 Z")
     val lcdPanel = p("M107 166 H213 L233 186 V278 L213 296 H107 L87 278 V186 Z")
@@ -147,7 +162,7 @@ private class WatchPaths {
 /**
  * The CASIO GBD-200 drawn as a vector (320 x 480 units): strap, case, octagonal bezel, crystal and the screen with its Bluetooth
  * icon, message pill, MONTHLY tag, six bars and time. The four side buttons sink and glow when pressed, and the pairing demo
- * changes the screen. Body colours follow the Material 3 theme.
+ * changes the screen. Only the press highlight follows the Material 3 theme.
  *
  * @param clock seconds into the script's loop from [rememberWatchClock]; null shows the first frame.
  */
@@ -159,33 +174,30 @@ fun GbdWatch(
     connected: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
-    val colors = MaterialTheme.colorScheme
     val paths = remember { WatchPaths() }
     val blink = rememberInfiniteTransition(label = "lcd blink").animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "lcd blink value",
     )
-    val strap = colors.surfaceContainer
-    val groove = colors.surfaceContainerLowest
-    val case = colors.surfaceContainerHigh
-    val bezel = colors.surfaceContainerHighest
-    val outline = colors.outlineVariant
-    val accent = colors.primary
+    // Only the press highlight follows the theme; the watch itself is the fixed dark G-SHOCK.
+    val accent = MaterialTheme.colorScheme.primary
     Canvas(modifier.aspectRatio(GBD_WATCH_RATIO)) {
         val scene = sceneAt(script, clock?.value ?: 0f, connected)
         val blinkOn = blink.value < 0.5f
         withTransform({ scale(size.width / 320f, size.height / 480f, pivot = Offset.Zero) }) {
-            drawPath(paths.topStrap, strap)
-            drawLine(groove, Offset(76f, 34f), Offset(244f, 34f), strokeWidth = 3f)
-            drawLine(groove, Offset(70f, 49f), Offset(250f, 49f), strokeWidth = 3f)
-            drawPath(paths.botStrap, strap)
-            drawLine(groove, Offset(70f, 431f), Offset(250f, 431f), strokeWidth = 3f)
-            drawLine(groove, Offset(76f, 446f), Offset(244f, 446f), strokeWidth = 3f)
+            drawPath(paths.topStrap, STRAP)
+            drawLine(GROOVE, Offset(79f, 33f), Offset(241f, 33f), strokeWidth = 3.5f)
+            drawLine(GROOVE, Offset(74f, 47f), Offset(246f, 47f), strokeWidth = 3.5f)
+            drawPath(paths.topCap, STRAP_CAP)
+            drawPath(paths.botStrap, STRAP)
+            drawLine(GROOVE, Offset(74f, 433f), Offset(246f, 433f), strokeWidth = 3.5f)
+            drawLine(GROOVE, Offset(79f, 447f), Offset(241f, 447f), strokeWidth = 3.5f)
+            drawPath(paths.botCap, STRAP_CAP)
 
-            drawButtons(scene, accent, case, outline)
-            drawPath(paths.mainCase, case)
-            drawPath(paths.bezel, bezel)
-            drawPath(paths.bezel, outline, style = Stroke(width = 1.5f))
+            drawButtons(scene, accent)
+            drawPath(paths.mainCase, CASE)
+            drawPath(paths.bezel, BEZEL)
+            drawPath(paths.recess, RECESS)
             drawPath(paths.crystal, CRYSTAL)
             drawPath(paths.lcdPanel, LCD_BG)
 
@@ -208,34 +220,38 @@ fun GbdWatch(
             }
 
             // The chin with the light button
-            drawPath(paths.chin, case)
-            drawPath(paths.chin, outline, style = Stroke(width = 1.5f))
-            drawPath(paths.lightPocket, groove)
-            drawRoundRect(accent, Offset(132f, 365f), Size(56f, 6f), CornerRadius(3f))
+            drawPath(paths.chin, CHIN)
+            drawPath(paths.lightPocket, STRAP_CAP)
+            drawRoundRect(LIGHT_BUTTON, Offset(132f, 365f), Size(56f, 6f), CornerRadius(3f))
         }
     }
 }
 
 /**
- * The four side buttons: DISP (top left), MODE, START (top right), LAP. They sink and glow when pressed, and a slim bar beside
- * DISP fills during the 3-second hold.
+ * The four angled side buttons: DISP (top left), MODE, START (top right), LAP. Each sinks towards the case and glows when
+ * pressed, and a slim bar beside DISP fills during the 3-second hold.
  */
-private fun DrawScope.drawButtons(s: Scene, accent: Color, case: Color, outline: Color) {
-    data class B(val left: Boolean, val y: Float, val down: Float)
-    listOf(B(true, 176f, s.disp), B(true, 252f, s.mode), B(false, 176f, s.start), B(false, 252f, s.lap)).forEach { b ->
-        val x = if (b.left) 0f else 310f
-        val dx = (if (b.left) 1 else -1) * 5f * b.down
+private fun DrawScope.drawButtons(s: Scene, accent: Color) {
+    // centre x, centre y, tilt in degrees, press 0..1
+    data class B(val cx: Float, val cy: Float, val tilt: Float, val down: Float)
+    listOf(
+        B(27f, 153f, 28f, s.disp), B(27f, 305f, -28f, s.mode),
+        B(293f, 153f, -28f, s.start), B(293f, 305f, 28f, s.lap),
+    ).forEach { b ->
+        val inward = (if (b.cx < 160f) 1f else -1f) * 4f * b.down
         if (b.down > 0f) {
-            val c = Offset(if (b.left) 8f else 312f, b.y + 15f)
-            drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.55f * b.down), Color.Transparent), c, 38f), 38f, c)
+            val c = Offset(b.cx, b.cy)
+            drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.55f * b.down), Color.Transparent), c, 40f), 40f, c)
         }
-        drawRoundRect(lerp(outline, accent, b.down), Offset(x + dx, b.y), Size(10f, 30f), CornerRadius(3f))
+        rotate(b.tilt, Offset(b.cx, b.cy)) {
+            drawRoundRect(lerp(BUTTON, accent, b.down), Offset(b.cx - 5f + inward, b.cy - 19f), Size(10f, 38f), CornerRadius(3.5f))
+        }
     }
     if (s.disp > 0f) {
-        val track = Offset(-12f, 176f)
-        drawRoundRect(outline, track, Size(5f, 30f), CornerRadius(3f))
-        val h = 30f * s.hold
-        if (h > 0f) drawRoundRect(accent, Offset(track.x, 206f - h), Size(5f, h), CornerRadius(3f))
+        val track = Offset(5f, 128f)
+        drawRoundRect(BUTTON, track, Size(5f, 50f), CornerRadius(3f))
+        val h = 50f * s.hold
+        if (h > 0f) drawRoundRect(accent, Offset(track.x, 178f - h), Size(5f, h), CornerRadius(3f))
     }
 }
 
