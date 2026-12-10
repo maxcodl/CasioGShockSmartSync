@@ -43,7 +43,7 @@ fun EventItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp)
+                .padding(horizontal = 10.dp, vertical = 12.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -77,7 +77,7 @@ fun EventItem(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(0.dp),
+                        .padding(top = 8.dp),
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
                 ) {
                     AppText(

@@ -65,6 +65,7 @@ fun EventsScreen(viewModel: EventViewModel = hiltViewModel()) {
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                         .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
                 ) {
                     EventList(
                         onEdit = if (isManualMode) { index -> editingEventIndex = index } else null
@@ -74,7 +75,7 @@ fun EventsScreen(viewModel: EventViewModel = hiltViewModel()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(end = 8.dp),
+                        .padding(end = 24.dp, top = 8.dp, bottom = 4.dp),
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     AppSwitchWithText(
