@@ -17,6 +17,8 @@ sealed class Screens(val route: String) {
     data object About : Screens("About")
     data object WatchHealth : Screens("WatchHealth")
     data object NotificationSettings : Screens("NotificationSettings")
+    data object MoveControls : Screens("MoveControls")
+    data object ActivityTracker : Screens("ActivityTracker")
     data object WorkoutSettings : Screens("WorkoutSettings")
     data object WorkoutActivity : Screens("WorkoutActivity/{activity}") {
         fun route(activity: Int) = "WorkoutActivity/$activity"

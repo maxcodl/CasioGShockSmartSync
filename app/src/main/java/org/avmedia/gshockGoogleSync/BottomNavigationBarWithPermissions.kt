@@ -245,7 +245,9 @@ fun BottomNavigationBarWithPermissions(
                 org.avmedia.gshockGoogleSync.ui.profile.ProfileScreen(onOpenSettings = { navController.navigate(Screens.Settings.route) })
             }
             composable(Screens.Health.route) {
-                HealthScreen()
+                HealthScreen(
+                    onOpenActivityTracker = { navController.navigate(Screens.ActivityTracker.route) },
+                )
             }
             composable(Screens.Alarms.route) {
                 AlarmsScreen()
@@ -294,6 +296,7 @@ fun BottomNavigationBarWithPermissions(
                     onOpenNotifications = { navController.navigate(Screens.NotificationSettings.route) },
                     onOpenWorkouts = { navController.navigate(Screens.WorkoutSettings.route) },
                     onOpenTide = { navController.navigate(Screens.Tide.route) },
+                    onOpenMoveControls = { navController.navigate(Screens.MoveControls.route) },
                 )
             }
             composable(Screens.Plugins.route) {
@@ -319,6 +322,12 @@ fun BottomNavigationBarWithPermissions(
             }
             composable(Screens.NotificationSettings.route) {
                 NotificationSettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Screens.MoveControls.route) {
+                org.avmedia.gshockGoogleSync.ui.move.MoveControlsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Screens.ActivityTracker.route) {
+                org.avmedia.gshockGoogleSync.ui.health.FitnessTrackerScreen(onBack = { navController.popBackStack() })
             }
             composable(Screens.WorkoutSettings.route) {
                 WorkoutSettingsListScreen(

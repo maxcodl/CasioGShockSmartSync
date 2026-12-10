@@ -50,6 +50,8 @@ import org.avmedia.gshockGoogleSync.ui.common.LocalWatchFeatureManager
 import org.avmedia.gshockGoogleSync.ui.common.ScreenTitle
 import org.avmedia.gshockGoogleSync.ui.common.WatchFeature
 import org.avmedia.gshockGoogleSync.ui.watchhealth.WatchHealthLinks
+import org.avmedia.gshockGoogleSync.ui.watchhealth.hasTideWatch
+import org.avmedia.gshockGoogleSync.ui.watchhealth.hasWatchNotificationSettings
 import org.avmedia.gshockGoogleSync.ui.watchhealth.isH5600Watch
 import org.avmedia.gshockGoogleSync.utils.Utils
 
@@ -64,6 +66,7 @@ fun SettingsScreen(
     onOpenNotifications: () -> Unit = {},
     onOpenWorkouts: () -> Unit = {},
     onOpenTide: () -> Unit = {},
+    onOpenMoveControls: () -> Unit = {},
 ) {
     GShockSmartSyncTheme {
         Surface(
@@ -89,7 +92,7 @@ fun SettingsScreen(
                         .verticalScroll(rememberScrollState())
                 ) {
                     GroupTitle("Watch", "Sent to your watch")
-                    SettingsList(onOpenWatchFace, onOpenWatchHealth, onOpenNotifications, onOpenWorkouts, onOpenTide)
+                    SettingsList(onOpenWatchFace, onOpenWatchHealth, onOpenNotifications, onOpenWorkouts, onOpenTide, onOpenMoveControls)
                     BottomRow(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
                     GroupTitle("App", "Only on this phone")
                     AppSettingsList()
@@ -130,12 +133,37 @@ fun SettingsList(
     onOpenNotifications: () -> Unit = {},
     onOpenWorkouts: () -> Unit = {},
     onOpenTide: () -> Unit = {},
+    onOpenMoveControls: () -> Unit = {},
 ) {
     val settingsViewModel: SettingsViewModel = hiltViewModel()
 
     Column {
-        // The watch face and the health settings of the DW-H5600 family open from the top of Settings.
-        if (isH5600Watch()) WatchHealthLinks(onOpenWatchFace, onOpenWatchHealth, onOpenNotifications, onOpenWorkouts, onOpenTide)
+        // Watch face, Tide, Watch health, Notification and Activity settings open from the top of Settings when supported.
+        val healthFamily = isH5600Watch()
+        val showNotifications = hasWatchNotificationSettings()
+        val showTide = healthFamily || hasTideWatch()
+        val showMoveControls = healthFamily || org.avmedia.gshockapi.WatchInfo.isMoveFamily(org.avmedia.gshockapi.WatchInfo.name)
+        if (healthFamily || showNotifications || showTide) {
+            WatchHealthLinks(
+                onOpenWatchFace = onOpenWatchFace,
+                onOpenWatchHealth = onOpenWatchHealth,
+                onOpenNotifications = onOpenNotifications,
+                onOpenWorkouts = onOpenWorkouts,
+                onOpenTide = onOpenTide,
+                showHealthFamily = healthFamily,
+                showNotifications = showNotifications,
+                showTide = showTide,
+            )
+        }
+        if (showMoveControls) {
+            org.avmedia.gshockGoogleSync.ui.common.AppCard(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                org.avmedia.gshockGoogleSync.ui.watchhealth.ValueRow(
+                    title = "Move watch controls",
+                    value = "Open",
+                    onClick = onOpenMoveControls,
+                )
+            }
+        }
         org.avmedia.gshockGoogleSync.ui.common.AccordionCard(Sym.Language, "Display", index = 0) {
             WatchFeature(id = "locale_card") { Locale(settingsViewModel::onSettingUpdated) }
             WatchFeature(id = "font_card") { RowDivider(); Font(settingsViewModel::onSettingUpdated) }
@@ -150,6 +178,15 @@ fun SettingsList(
         WatchFeature(id = "time_adjustment_card") {
             org.avmedia.gshockGoogleSync.ui.common.AccordionCard(Sym.Sync, "Time sync", index = 3) {
                 TimeAdjustment(settingsViewModel::onSettingUpdated)
+            }
+        }
+        WatchFeature(id = "actions.hand_reset") {
+            org.avmedia.gshockGoogleSync.ui.common.AppCard(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                org.avmedia.gshockGoogleSync.ui.watchhealth.ValueRow(
+                    title = "Reset watch hands",
+                    value = "Run",
+                    onClick = settingsViewModel::resetHands,
+                )
             }
         }
         PhoneNotificationsCard()
