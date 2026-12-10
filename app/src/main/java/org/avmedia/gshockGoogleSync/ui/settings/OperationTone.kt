@@ -38,16 +38,16 @@ import org.avmedia.gshockGoogleSync.ui.common.WatchFeature
 @Composable
 fun OperationalTone(
     onUpdate: (SettingsViewModel.OperationSound) -> Unit,
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    settingsState: SettingsState? = null,
 ) {
-    val state by settingsViewModel.state.collectAsState()
+    val state = settingsState ?: hiltViewModel<SettingsViewModel>().state.collectAsState().value
     val operationToneSetting =
         state.settingsMap[SettingsViewModel.OperationSound::class.java] as SettingsViewModel.OperationSound
 
     var sound by remember { mutableStateOf(operationToneSetting.sound) }
     var vibrate by remember { mutableStateOf(operationToneSetting.vibrate) }
 
-    LaunchedEffect(state.settings) {
+    LaunchedEffect(state.revision) {
         sound = operationToneSetting.sound
         vibrate = operationToneSetting.vibrate
     }

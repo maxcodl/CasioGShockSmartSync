@@ -95,37 +95,73 @@ fun PhoneNotificationsContent(
     warning: String? = null,
     onOpenAccess: () -> Unit = {},
 ) {
-    AppCard(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            AppText("Phone notifications on the watch", fontSize = 18.sp)
+    org.avmedia.gshockGoogleSync.ui.common.AccordionCard(
+        org.avmedia.gshockGoogleSync.ui.common.Sym.NotificationsActive, "Phone notifications", subtitle = mode.label,
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PhoneNotificationMode.entries.forEach { m ->
                 Row(
-                    Modifier.fillMaxWidth().selectable(selected = m == mode, onClick = { onMode(m) }, role = Role.RadioButton),
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (m == mode) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                        .selectable(selected = m == mode, onClick = { onMode(m) }, role = Role.RadioButton)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = m == mode, onClick = null)
-                    AppText(m.label, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+                    Text(
+                        text = m.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (m == mode) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
                 }
             }
-            AppText(
-                when (mode) {
-                    PhoneNotificationMode.ALL -> "Every phone notification is sent while the watch is connected."
+            Text(
+                text = when (mode) {
+                    PhoneNotificationMode.ALL -> "Every phone notification except ongoing ones (media, navigation) is sent while the watch is connected."
                     PhoneNotificationMode.SELECTED -> "Only the apps you choose are sent. Ongoing, silent and group summary notifications never are."
                     PhoneNotificationMode.OFF -> "No phone notification is sent to the watch."
                 },
-                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (mode == PhoneNotificationMode.SELECTED) {
-                AppButton(
-                    if (appCount == 0) "Choose apps" else "Choose apps ($appCount chosen)", onChoose, Modifier.fillMaxWidth(),
+                org.avmedia.gshockGoogleSync.ui.common.TonalAppButton(
+                    text = if (appCount == 0) "Choose apps" else "Choose apps ($appCount chosen)",
+                    onClick = onChoose,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                if (appCount == 0) AppText("No app is chosen, so nothing is sent yet.", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                if (appCount == 0) {
+                    Text(
+                        "No app is chosen, so nothing is sent yet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
             warning?.let {
-                AppText(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
-                AppButton("Open notification access", onOpenAccess, Modifier.fillMaxWidth())
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                        org.avmedia.gshockGoogleSync.ui.common.TonalAppButton(
+                            text = "Open notification access",
+                            onClick = onOpenAccess,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
-            AppText("Home Assistant messages are separate.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Home Assistant messages are separate.",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -134,24 +170,31 @@ fun PhoneNotificationsContent(
 @Composable
 fun AppPickerContent(apps: List<AppEntry>?, selected: Set<String>, onToggle: (String, Boolean) -> Unit, onDone: () -> Unit, initialQuery: String = "", iconLoader: (suspend (String) -> ImageBitmap?)? = null) {
     var query by remember { mutableStateOf(initialQuery) }
-    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppText("Apps that may send notifications", fontSize = 18.sp)
-        OutlinedTextField(query, { query = it }, singleLine = true, label = { Text("Search apps") }, modifier = Modifier.fillMaxWidth())
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Apps that may send notifications", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            label = { Text("Search apps") },
+            modifier = Modifier.fillMaxWidth(),
+        )
         if (apps == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircularProgressIndicator()
-                    AppText("Loading apps...", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Loading apps...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else LazyColumn(Modifier.weight(1f)) {
             items(InstalledApps.filter(apps, query), key = { it.packageName }) { app ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(app.packageName in selected, { onToggle(app.packageName, it) })
                     AppIcon(app.packageName, iconLoader)
-                    Column(Modifier.padding(start = 8.dp)) {
-                        AppText(app.label, fontSize = 15.sp)
-                        AppText(app.packageName, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.padding(start = 10.dp)) {
+                        Text(app.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

@@ -53,9 +53,10 @@ private fun SliderRow(
 private fun GroupLabel(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.labelLarge,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp),
+        modifier = Modifier.padding(start = 18.dp, top = 12.dp, bottom = 2.dp),
     )
 }
 
@@ -63,7 +64,11 @@ private fun GroupLabel(text: String) {
 @Composable
 fun LiquidGlassCard() {
     val context = LocalContext.current
-    org.avmedia.gshockGoogleSync.ui.common.AccordionCard(Sym.BlurOn, "Glass") {
+    org.avmedia.gshockGoogleSync.ui.common.AccordionCard(
+        Sym.BlurOn,
+        "Glass",
+        subtitle = "Blur %.0f dp • Saturation %.1fx".format(ThemePrefs.glassBlur, ThemePrefs.glassSaturation),
+    ) {
             GroupLabel("Material")
             SliderRow("Blur", ThemePrefs.glassBlur, 0f..32f, { "%.0f dp".format(it) }) { ThemePrefs.setGlass(context, blur = it) }
             SliderRow("Refraction height", ThemePrefs.glassLensHeight, 0f..40f, { "%.0f dp".format(it) }) { ThemePrefs.setGlass(context, lensHeight = it) }
@@ -104,7 +109,12 @@ fun LiquidGlassCard() {
 @Composable
 fun NavBarCard() {
     val context = LocalContext.current
-    org.avmedia.gshockGoogleSync.ui.common.AccordionCard(Sym.Dock, "Navigation bar") {
+    val navSummary = when {
+        !ThemePrefs.floatingNav -> "Standard docked bar"
+        ThemePrefs.liquidGlass -> "Floating • Liquid glass"
+        else -> "Floating pill"
+    }
+    org.avmedia.gshockGoogleSync.ui.common.AccordionCard(Sym.Dock, "Navigation bar", subtitle = navSummary) {
         SwitchRow(
             title = "Floating navigation bar",
             subtitle = "A rounded bar that floats above the screen",
@@ -129,7 +139,11 @@ fun NavBarCard() {
 @Composable
 fun CornersCard() {
     val context = LocalContext.current
-    org.avmedia.gshockGoogleSync.ui.common.AccordionCard(Sym.RoundedCorner, "Corners") {
+    org.avmedia.gshockGoogleSync.ui.common.AccordionCard(
+        Sym.RoundedCorner,
+        "Corners",
+        subtitle = "Cards %.0f%% • Controls %.0f%%".format(ThemePrefs.cardCorners * 100, ThemePrefs.controlCorners * 100),
+    ) {
         SliderRow("Cards", ThemePrefs.cardCorners, 0f..1.5f, { "%.0f%%".format(it * 100) }) { ThemePrefs.setCorners(context, card = it) }
         SliderRow("Dialogs & fields", ThemePrefs.controlCorners, 0f..1.5f, { "%.0f%%".format(it * 100) }) { ThemePrefs.setCorners(context, control = it) }
         SliderRow("Buttons", ThemePrefs.buttonCorners, 0f..1f, { "%.0f%%".format(it * 100) }) { ThemePrefs.setCorners(context, button = it) }

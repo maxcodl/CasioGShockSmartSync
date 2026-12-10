@@ -56,32 +56,23 @@ fun SettingsLinkRow(icon: ImageVector, title: String, summary: String, onClick: 
 /** The bottom of Settings: the Plugins row ([pluginSummary], "2 on"), then About, last. */
 @Composable
 fun SettingsBottomRows(pluginSummary: String?, onOpenPlugins: () -> Unit, onOpenAbout: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp)) {
-        org.avmedia.gshockGoogleSync.ui.common.SettingsGroup {
-            if (pluginSummary != null) {
-                LinkRow(org.avmedia.gshockGoogleSync.plugins.FALLBACK_ICON, "Plugins", pluginSummary, onOpenPlugins)
-            }
-            LinkRow(Sym.Info, "About", BuildConfig.VERSION_NAME, onOpenAbout)
-        }
-    }
-}
-
-@Composable
-private fun LinkRow(icon: ImageVector, title: String, summary: String, onClick: () -> Unit) {
-    org.avmedia.gshockGoogleSync.ui.common.SettingRow(
-        title = title,
-        leading = org.avmedia.gshockGoogleSync.ui.common.rowIcon(icon),
-        modifier = Modifier.pressClickable(onClick = onClick),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(
-                Sym.KeyboardArrowRight,
-                null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
+    org.avmedia.gshockGoogleSync.ui.common.SettingsGroup {
+        if (pluginSummary != null) {
+            org.avmedia.gshockGoogleSync.ui.common.GroupedLinkRow(
+                icon = org.avmedia.gshockGoogleSync.plugins.FALLBACK_ICON,
+                title = "Plugins",
+                subtitle = "Extensions and data sync",
+                trailing = pluginSummary,
+                onClick = onOpenPlugins,
             )
+            org.avmedia.gshockGoogleSync.ui.common.GroupDivider()
         }
+        org.avmedia.gshockGoogleSync.ui.common.GroupedLinkRow(
+            icon = Sym.Info,
+            title = "About",
+            subtitle = "Version ${BuildConfig.VERSION_NAME}, licences and logs",
+            onClick = onOpenAbout,
+        )
     }
 }
 

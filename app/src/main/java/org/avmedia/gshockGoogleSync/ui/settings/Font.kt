@@ -33,10 +33,10 @@ import org.avmedia.gshockGoogleSync.ui.common.AppCard
 
 @Composable
 fun Font(
-        onUpdate: (SettingsViewModel.Font) -> Unit,
-        settingsViewModel: SettingsViewModel = hiltViewModel()
+    onUpdate: (SettingsViewModel.Font) -> Unit,
+    settingsState: SettingsState? = null,
 ) {
-    val state by settingsViewModel.state.collectAsState()
+    val state = settingsState ?: hiltViewModel<SettingsViewModel>().state.collectAsState().value
     if (state.settingsMap[SettingsViewModel.Font::class.java] == null) {
         return
     }
@@ -46,7 +46,7 @@ fun Font(
 
     var fontType by remember { mutableStateOf(fontSetting.font) }
 
-    LaunchedEffect(state.settings) { fontType = fontSetting.font }
+    LaunchedEffect(state.revision) { fontType = fontSetting.font }
 
     ChoiceRow(
         title = stringResource(id = R.string.font),

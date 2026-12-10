@@ -17,15 +17,15 @@ import org.avmedia.gshockGoogleSync.R
 @Composable
 fun PowerSavings(
     onUpdate: (SettingsViewModel.PowerSavingMode) -> Unit,
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    settingsState: SettingsState? = null,
 ) {
-    val state by settingsViewModel.state.collectAsState()
+    val state = settingsState ?: hiltViewModel<SettingsViewModel>().state.collectAsState().value
     val powerSavingModeSetting =
         state.settingsMap[SettingsViewModel.PowerSavingMode::class.java] as SettingsViewModel.PowerSavingMode
 
     var powerSavingMode by remember { mutableStateOf(powerSavingModeSetting.powerSavingMode) }
 
-    LaunchedEffect(state.settings) {
+    LaunchedEffect(state.revision) {
         powerSavingMode = powerSavingModeSetting.powerSavingMode
     }
 

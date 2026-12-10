@@ -187,7 +187,7 @@ fun TimeDialog(
 
 fun hhmm(time: Pair<Int, Int>): String = "%02d:%02d".format(time.first, time.second)
 
-/** Rows that open Watch face, Tide, Watch health, Notification, and Activity settings when supported by the watch. */
+/** Rows that open Watch face, Tide, Watch health, Notification, Activity, and Move settings when supported by the watch. */
 @Composable
 fun WatchHealthLinks(
     onOpenWatchFace: () -> Unit,
@@ -198,10 +198,28 @@ fun WatchHealthLinks(
     showHealthFamily: Boolean = true,
     showNotifications: Boolean = true,
     showTide: Boolean = true,
+    showMoveControls: Boolean = false,
+    onOpenMoveControls: () -> Unit = {},
 ) {
-    if (showHealthFamily) ValueRow(title = "Watch face", value = ">", onClick = onOpenWatchFace)
-    if (showTide) ValueRow(title = "Tide", value = ">", onClick = onOpenTide)
-    if (showHealthFamily) ValueRow(title = "Watch health settings", value = ">", onClick = onOpenWatchHealth)
-    if (showNotifications) ValueRow(title = "Notification settings", value = ">", onClick = onOpenNotifications)
-    if (showHealthFamily) ValueRow(title = "Activity settings", value = ">", onClick = onOpenWorkouts)
+    val c = org.avmedia.gshockGoogleSync.ui.common.Sym
+    val links = buildList {
+        if (showHealthFamily) add(Triple(c.Watch, "Watch face" to "Choose what the watch shows", onOpenWatchFace))
+        if (showTide) add(Triple(c.Language, "Tide" to "Tide graph and location", onOpenTide))
+        if (showHealthFamily) add(Triple(c.Tune, "Watch health settings" to "Heart rate, sleep and more", onOpenWatchHealth))
+        if (showNotifications) add(Triple(c.NotificationsActive, "Notification settings" to "How alerts look and sound on the watch", onOpenNotifications))
+        if (showHealthFamily) add(Triple(c.Timer, "Activity settings" to "Workouts and goals", onOpenWorkouts))
+        if (showMoveControls) add(Triple(c.Tune, "Move watch controls" to "BLE alerts, hand calibration and buzzer", onOpenMoveControls))
+    }
+    if (links.isEmpty()) return
+    org.avmedia.gshockGoogleSync.ui.common.SettingsGroup {
+        links.forEachIndexed { i, (icon, text, action) ->
+            if (i > 0) org.avmedia.gshockGoogleSync.ui.common.GroupDivider()
+            org.avmedia.gshockGoogleSync.ui.common.GroupedLinkRow(
+                icon = icon,
+                title = text.first,
+                subtitle = text.second,
+                onClick = action,
+            )
+        }
+    }
 }

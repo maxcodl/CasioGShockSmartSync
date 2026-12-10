@@ -47,20 +47,20 @@ import org.avmedia.gshockGoogleSync.ui.common.WatchFeature
 @Composable
 fun TimeAdjustment(
     onUpdate: (SettingsViewModel.TimeAdjustment) -> Unit,
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    settingsState: SettingsState? = null,
 ) {
     val classType = SettingsViewModel.TimeAdjustment::class.java
-    val state by settingsViewModel.state.collectAsState()
+    val state = settingsState ?: hiltViewModel<SettingsViewModel>().state.collectAsState().value
     val watchFeatureManager = LocalWatchFeatureManager.current
-    val timeAdjustmentSetting: SettingsViewModel.TimeAdjustment =
-        settingsViewModel.getSetting(classType)
+    val timeAdjustmentSetting =
+        state.settingsMap[classType] as SettingsViewModel.TimeAdjustment
 
     var timeAdjustment by remember { mutableStateOf(timeAdjustmentSetting.timeAdjustment) }
     var notifyMe by remember { mutableStateOf(timeAdjustmentSetting.timeAdjustmentNotifications) }
     var adjustmentMinutes by remember { mutableStateOf(timeAdjustmentSetting.adjustmentTimeMinutes.toString()) }
     var fineAdjustment by remember { mutableIntStateOf(timeAdjustmentSetting.fineAdjustment) }
 
-    LaunchedEffect(state) {
+    LaunchedEffect(state.revision) {
         timeAdjustment = timeAdjustmentSetting.timeAdjustment
         notifyMe = timeAdjustmentSetting.timeAdjustmentNotifications
         adjustmentMinutes = timeAdjustmentSetting.adjustmentTimeMinutes.toString()

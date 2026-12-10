@@ -39,9 +39,9 @@ import org.avmedia.gshockGoogleSync.utils.Utils
 @Composable
 fun Light(
     onUpdate: (SettingsViewModel.Light) -> Unit,
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    settingsState: SettingsState? = null,
 ) {
-    val state by settingsViewModel.state.collectAsState()
+    val state = settingsState ?: hiltViewModel<SettingsViewModel>().state.collectAsState().value
     val watchFeatureManager = LocalWatchFeatureManager.current
 
     val lightSetting =
@@ -50,7 +50,7 @@ fun Light(
     var autoLight by remember { mutableStateOf(lightSetting.autoLight) }
     var lightDuration by remember { mutableStateOf(lightSetting.duration) }
 
-    LaunchedEffect(state.settings) {
+    LaunchedEffect(state.revision) {
         autoLight = lightSetting.autoLight
         lightDuration = lightSetting.duration
     }

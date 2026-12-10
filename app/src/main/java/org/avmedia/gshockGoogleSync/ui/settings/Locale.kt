@@ -49,16 +49,16 @@ import org.avmedia.gshockGoogleSync.ui.common.WatchFeature
 @Composable
 fun Locale(
     onUpdate: (SettingsViewModel.Locale) -> Unit,
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    settingsState: SettingsState? = null,
 ) {
-    val state by settingsViewModel.state.collectAsState()
+    val state = settingsState ?: hiltViewModel<SettingsViewModel>().state.collectAsState().value
     val localeSetting =
         state.settingsMap[SettingsViewModel.Locale::class.java] as SettingsViewModel.Locale
 
     var timeFormat by remember { mutableStateOf(localeSetting.timeFormat) }
     var dateFormat by remember { mutableStateOf(localeSetting.dateFormat) }
 
-    LaunchedEffect(state.settings) {
+    LaunchedEffect(state.revision) {
         timeFormat = localeSetting.timeFormat
         dateFormat = localeSetting.dateFormat
     }
@@ -97,9 +97,10 @@ fun Locale(
         WatchFeature(id = "locale.week_language") {
             SettingRow(title = stringResource(id = R.string.language), leading = org.avmedia.gshockGoogleSync.ui.common.rowIcon(Sym.Translate)) {
                 LanguageDropdownMenu(
-                    modifier = Modifier.width(190.dp),
+                    modifier = Modifier.width(168.dp),
                     onUpdate = onUpdate,
                     localeSetting = localeSetting,
+                    settingsRevision = state.revision,
                 )
             }
         }
@@ -112,15 +113,13 @@ fun LanguageDropdownMenu(
     onUpdate: (SettingsViewModel.Locale) -> Unit,
     localeSetting: SettingsViewModel.Locale,
     modifier: Modifier,
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    settingsRevision: Int = 0,
 ) {
-    val state by settingsViewModel.state.collectAsState()
-
-    val languages = SettingsViewModel.Locale.DayOfWeekLanguage.entries.map { it }
+    val languages = remember { SettingsViewModel.Locale.DayOfWeekLanguage.entries.toList() }
     var selectedLanguage by remember { mutableStateOf(localeSetting.dayOfWeekLanguage) }
     var expanded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.settings) {
+    LaunchedEffect(settingsRevision, localeSetting.dayOfWeekLanguage) {
         selectedLanguage = localeSetting.dayOfWeekLanguage
     }
 
@@ -133,21 +132,22 @@ fun LanguageDropdownMenu(
         OutlinedTextField(
             value = selectedLanguage.nativeName,
             onValueChange = {},
-            readOnly = true,  // To prevent user from typing in the field
-
+            readOnly = true,
+            singleLine = true,
+            textStyle = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(
                     ExposedDropdownMenuAnchorType.PrimaryNotEditable,
                     true
-                ),  // Attach menu to the OutlinedTextField
+                ),
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
             },
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
             colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                 unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-                focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             ),
@@ -158,7 +158,12 @@ fun LanguageDropdownMenu(
         ) {
             languages.forEach { language ->
                 DropdownMenuItem(
-                    text = { AppText(language.nativeName) },
+                    text = {
+                        androidx.compose.material3.Text(
+                            language.nativeName,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
                     onClick = {
                         selectedLanguage = language
                         expanded = false

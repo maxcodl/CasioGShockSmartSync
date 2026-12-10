@@ -43,6 +43,7 @@ abstract class Setting(val name: String) {
 data class SettingsState(
     val settings: List<Setting> = emptyList(),
     val settingsMap: Map<Class<out Setting>, Setting> = emptyMap(),
+    val revision: Int = 0,
 )
 
 @HiltViewModel
@@ -55,6 +56,10 @@ constructor(
     private val actionContainer: ActionContainer,
     private val sessionManager: SessionManager,
 ) : ViewModel() {
+
+    companion object {
+        private val GSON = Gson()
+    }
 
     // Compares what would be sent with what was last read from, or sent to, the watch.
     private val changes = ChangeTracker<String>(ComponentId.SETTINGS, sessionManager)
@@ -121,8 +126,8 @@ constructor(
         viewModelScope.launch(Dispatchers.Default) {
             val settings = freshSettings ?: api.getSettings()
             Timber.i("Settings from watch: autoLight=%s, lightDuration=%s", settings.autoLight, settings.lightDuration)
-            val settingsJson = Gson().toJsonTree(settings).asJsonObject
-            val settingStr = Gson().toJson(settingsJson)
+            val settingsJson = GSON.toJsonTree(settings).asJsonObject
+            val settingStr = GSON.toJson(settingsJson)
             updateSettingsAndMap(fromJson(settingStr))
             // The values were just re-read from the watch: this is the new baseline.
             snapshot().let { changes.setBaseline(it, it) }
@@ -131,7 +136,7 @@ constructor(
 
     private fun updateSettingsAndMap(newSettings: ArrayList<Setting>) {
         val newMap = newSettings.associateBy { it::class.java }
-        _state.update { it.copy(settings = newSettings, settingsMap = newMap) }
+        _state.update { it.copy(settings = newSettings, settingsMap = newMap, revision = it.revision + 1) }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -482,7 +487,16 @@ constructor(
         return settings
     }
 
-    private fun snapshot(settings: Settings = buildSettings()): String = Gson().toJson(settings)
+    private fun snapshot(settings: Settings = buildSettings()): String = GSON.toJson(settings)
+
+    fun undoChanges() {
+        val baseline = changes.baseline() ?: return
+        if (baseline.isBlank()) return
+        val restored = fromJson(baseline)
+        updateSettingsAndMap(restored)
+        changes.update(baseline)
+        AppSnackbar("Reverted unsaved watch changes")
+    }
 
     fun sendToWatch() {
         val settings = buildSettings()
