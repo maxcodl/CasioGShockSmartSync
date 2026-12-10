@@ -94,6 +94,19 @@ class AppScreenState @Inject constructor(
     }
 
     init {
+        // Only the DW-H5600 reads in the background and disconnects. A live background connection of any other watch
+        // (the watch woke the app) is the person's as soon as the app is in front, else it hides behind "Connecting".
+        scope.launch {
+            combine(sessionManager.sessionState, AppForeground.inFront) { session, inFront -> session to inFront }
+                .collect { (session, inFront) ->
+                    if (inFront && session.phase is SessionPhase.Ready && session.cause == ConnectionCause.BACKGROUND_READ &&
+                        !org.avmedia.gshockapi.WatchInfo.isH5600Family(session.watch.name)
+                    ) sessionManager.activeSession?.promoteToUser()
+                }
+        }
+    }
+
+    init {
         scope.launch {
             combine(sessionManager.sessionState, OpenOnConnect.waiting) { session, waiting -> session to waiting }
                 .collect { (session, waiting) ->
