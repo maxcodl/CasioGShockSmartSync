@@ -377,7 +377,10 @@ private fun ConnectingPanel(name: String, imageResId: Int, modifier: Modifier = 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
     ) {
-        androidx.compose.foundation.Image(
+        if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200) {
+            // The drawn GBD-200 shows the 3-second DISP hold the text below asks for.
+            GbdWatch(Modifier.height(300.dp), WatchScript.HOLD_HINT, rememberWatchClock(WatchScript.HOLD_HINT))
+        } else androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(imageResId),
             contentDescription = null,
             modifier = Modifier.height(300.dp),

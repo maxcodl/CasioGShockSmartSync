@@ -192,8 +192,11 @@ private fun WatchHero(state: TimeState, extra: @Composable () -> Unit = {}) {
             }
             extra()
         }
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(org.avmedia.gshockGoogleSync.ui.others.watchImageResId(name)),
+        val picture = org.avmedia.gshockGoogleSync.ui.others.watchImageResId(name)
+        if (picture == org.avmedia.gshockGoogleSync.R.drawable.gbd_200) {
+            org.avmedia.gshockGoogleSync.ui.others.GbdWatch(Modifier.height(190.dp).padding(top = 28.dp), connected = true)
+        } else androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(picture),
             contentDescription = name,
             modifier = Modifier.height(190.dp).padding(top = 28.dp),
         )

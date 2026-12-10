@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -91,6 +92,10 @@ fun WatchImageWithOverlay(
     val glow = MaterialTheme.colorScheme.primary
     val spots = buttonSpots(imageResId)
     val painter = painterResource(id = imageResId)
+    // The GBD-200 is drawn, and its demo runs the four steps in turn; the others keep their picture.
+    val drawn = imageResId == R.drawable.gbd_200
+    val clock = rememberWatchClock(WatchScript.GUIDE)
+    val step by remember { androidx.compose.runtime.derivedStateOf { guideStep(clock.value) } }
     Column(modifier = modifier.fillMaxSize()) {
         BoxWithConstraints(
             modifier = Modifier
@@ -102,7 +107,8 @@ fun WatchImageWithOverlay(
             val availW = maxWidth * 0.68f
             val availH = maxHeight - topPad - bottomPad
             val intrinsic = painter.intrinsicSize
-            val ratio = if (intrinsic.width > 0f && intrinsic.height > 0f) intrinsic.height / intrinsic.width else 1.5f
+            val ratio = if (drawn) 1f / GBD_WATCH_RATIO
+                else if (intrinsic.width > 0f && intrinsic.height > 0f) intrinsic.height / intrinsic.width else 1.5f
             val drawnW = minOf(availW, availH / ratio)
             val drawnH = drawnW * ratio
             val imgLeft = (maxWidth - drawnW) / 2
@@ -119,7 +125,12 @@ fun WatchImageWithOverlay(
                         )
                     )
             )
-            Image(
+            if (drawn) {
+                GbdWatch(
+                    Modifier.offset(x = imgLeft, y = imgTop).size(drawnW, drawnH),
+                    WatchScript.GUIDE, clock,
+                )
+            } else Image(
                 painter = painter,
                 contentDescription = "Watch Image",
                 modifier = Modifier
@@ -127,22 +138,17 @@ fun WatchImageWithOverlay(
                     .size(drawnW, drawnH),
                 contentScale = ContentScale.Fit
             )
-            // Numbered arrows that point at the two buttons; the numbers match the steps below.
-            val tipY = imgTop + drawnH * spots.y
-            ButtonPointer(
-                number = 1,
-                pointsRight = true,
-                alpha = arrowAlpha,
-                tipX = imgLeft + drawnW * spots.leftX,
-                tipY = tipY
-            )
-            ButtonPointer(
-                number = 2,
-                pointsRight = false,
-                alpha = 1f,
-                tipX = imgLeft + drawnW * spots.rightX,
-                tipY = tipY
-            )
+            // Numbered arrows that point at the buttons; the numbers match the steps below.
+            spots.pointers.forEach { p ->
+                ButtonPointer(
+                    number = p.number,
+                    pointsRight = p.fromLeft,
+                    // The drawn watch lights the arrow of the step it is on; a picture only pulses the first.
+                    alpha = if (drawn) (if (p.number == step) 1f else 0.3f) else if (p.number == 1) arrowAlpha else 1f,
+                    tipX = imgLeft + drawnW * (if (p.fromLeft) spots.leftX else spots.rightX),
+                    tipY = imgTop + drawnH * p.y
+                )
+            }
         }
         Surface(
             modifier = Modifier
@@ -155,25 +161,50 @@ fun WatchImageWithOverlay(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                InstructionRow(
-                    number = 1,
-                    text = stringResource(R.string.press_and_hold_for_3_seconds).replace("\n", " "),
-                )
-                InstructionRow(
-                    number = 2,
-                    text = stringResource(R.string.short_press_to_run_actions).replace("\n", " "),
-                )
+                if (imageResId == R.drawable.gbd_200) {
+                    // The GBD-200 pairs from its own menu: hold DISP, scroll to PAIRING with MODE, switch it on with START.
+                    InstructionRow(number = 1, text = stringResource(R.string.gbd_200_pair_step_1), active = step == 1)
+                    InstructionRow(number = 2, text = stringResource(R.string.gbd_200_pair_step_2), active = step == 2)
+                    InstructionRow(number = 3, text = stringResource(R.string.gbd_200_pair_step_3), active = step == 3)
+                    InstructionRow(number = 4, text = stringResource(R.string.gbd_200_actions_step), active = step == 4)
+                } else {
+                    InstructionRow(
+                        number = 1,
+                        text = stringResource(R.string.press_and_hold_for_3_seconds).replace("\n", " "),
+                    )
+                    InstructionRow(
+                        number = 2,
+                        text = stringResource(R.string.short_press_to_run_actions).replace("\n", " "),
+                    )
+                }
             }
         }
     }
 }
 
 /** Where the connect (left) and Actions (right) buttons sit on a watch picture, as fractions of the picture. */
-private data class ButtonSpots(val leftX: Float, val rightX: Float, val y: Float)
+private data class Pointer(val number: Int, val fromLeft: Boolean, val y: Float)
+
+private data class ButtonSpots(val leftX: Float, val rightX: Float, val pointers: List<Pointer>)
 
 private fun buttonSpots(imageResId: Int): ButtonSpots =
-    if (imageResId == R.drawable.gbd_200) ButtonSpots(leftX = 0.03f, rightX = 0.97f, y = 0.555f)
-    else ButtonSpots(leftX = 0.04f, rightX = 0.96f, y = 0.55f)
+    if (imageResId == R.drawable.gbd_200) {
+        // Top buttons (DISP left, START right) sit higher than the bottom ones (MODE left, LAP right).
+        ButtonSpots(
+            leftX = 0.0f, rightX = 1.0f,
+            pointers = listOf(
+                Pointer(1, fromLeft = true, y = 0.398f),   // DISP
+                Pointer(2, fromLeft = true, y = 0.556f),   // MODE
+                Pointer(3, fromLeft = false, y = 0.398f),  // START
+                Pointer(4, fromLeft = false, y = 0.556f),  // LAP: runs Actions
+            ),
+        )
+    } else {
+        ButtonSpots(
+            leftX = 0.04f, rightX = 0.96f,
+            pointers = listOf(Pointer(1, fromLeft = true, y = 0.55f), Pointer(2, fromLeft = false, y = 0.55f)),
+        )
+    }
 
 /** A pulsing arrow whose tip touches a watch button, with the step number above it. */
 @Composable
@@ -220,8 +251,12 @@ private fun NumberBadge(number: Int, size: Dp) {
 
 /** One watch-button step: its number, then the sentence. */
 @Composable
-private fun InstructionRow(number: Int, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+private fun InstructionRow(number: Int, text: String, active: Boolean = true) {
+    Row(
+        modifier = Modifier.alpha(if (active) 1f else 0.5f),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         NumberBadge(number, 36.dp)
         Text(
             text = text,
