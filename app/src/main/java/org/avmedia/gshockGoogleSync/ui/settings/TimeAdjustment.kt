@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -90,6 +91,8 @@ fun TimeAdjustment(
                     onUpdate(timeAdjustmentSetting.copy(timeAdjustment = newValue))
                 }
             )
+            // The rows below only matter while the adjustment is on: dimmed, not disabled, so they can still be set ahead.
+            Column(Modifier.alpha(if (timeAdjustment) 1f else 0.5f)) {
             WatchFeature(id = "time_adjustment.minutes") {
                 RowDivider()
                 var showDialog by remember { mutableStateOf(false) }
@@ -134,6 +137,7 @@ fun TimeAdjustment(
                     onUpdate(timeAdjustmentSetting.copy(timeAdjustmentNotifications = newValue))
                 }
             )
+            }
         }
     }
 }
