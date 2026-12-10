@@ -61,7 +61,8 @@ android {
 
     buildTypes {
         debug {
-            signingConfig signingConfigs.testApk
+            // With KEYSTORE_PATH set (local phone installs) sign with the odo key so it updates the installed app.
+            signingConfig System.getenv("KEYSTORE_PATH") ? signingConfigs.release : signingConfigs.testApk
             // Installs beside the release build; the label is set in src/debug/res/values/strings.xml.
             // applicationIdSuffix ".webhook"
             // The test APK build passes -PminifyTest: R8 and resource shrinking, same applicationId and key.
@@ -174,6 +175,7 @@ dependencies {
     implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.health.connect)
 }
 
 // Allow references to generated code
