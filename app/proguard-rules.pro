@@ -52,6 +52,10 @@
 -keep class * extends com.google.gson.reflect.TypeToken
 -keep class com.google.gson.annotations.SerializedName { *; }
 
+# Gson reads these by field name from stored JSON. Renamed fields come back null and crash the Time screen on open.
+-keep class org.avmedia.gshockGoogleSync.ui.time.HomeSnapshot { *; }
+-keep class org.avmedia.gshockGoogleSync.watch.WatchStore$Envelope { *; }
+
 # Keep data models that are serialized/deserialized
 -keep class org.avmedia.gshockapi.model.** { *; }
 -keep class org.avmedia.gshockGoogleSync.ui.actions.Action** { *; }
