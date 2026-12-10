@@ -65,4 +65,15 @@ class LinkDropTest {
         m.onSetupComplete(other)
         assertTrue(!s.isActive)
     }
+
+    @Test fun moveWatchesKeepLinkAcrossUiInactivityWhileClassicWatchesDisconnect() = runTest(dispatcher) {
+        val (moveManager, _) = manager(name = "CASIO GBD-200", button = ConnectionButton.NORMAL)
+        assertTrue(moveManager.keepsLinkNow())
+
+        val (classicManager, _) = manager(name = "CASIO GW-B5600", button = ConnectionButton.NORMAL)
+        assertFalse(classicManager.keepsLinkNow())
+
+        classicManager.onDisconnected(watch, "Watch Disconnected")
+        assertFalse(classicManager.keepsLinkNow())
+    }
 }

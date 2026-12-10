@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.stateIn
 import org.avmedia.gshockGoogleSync.di.GShockRepository
+import org.avmedia.gshockapi.WatchInfo
 import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
@@ -228,7 +229,13 @@ class SessionManager @Inject constructor(
         activeSession ?: createSession(device)
 
     /** Whether the active session's watch keeps its link (inactivity, drops). */
-    fun keepsLinkNow(): Boolean = false
+    fun keepsLinkNow(): Boolean {
+        val state = activeSession?.state?.value ?: return false
+        if (state.phase !is SessionPhase.Ready) return false
+        return state.isAlwaysConnected ||
+            WatchInfo.isMoveFamily(state.watch.name) ||
+            repository.supportsAppNotifications()
+    }
 
     private fun isForDifferentDevice(session: Session, device: BluetoothDevice?): Boolean {
         val sessionDevice = session.device ?: return false
