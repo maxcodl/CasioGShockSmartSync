@@ -17,17 +17,14 @@ fun AppButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    tonal: Boolean = false,
 ) {
     val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    androidx.compose.material3.Button(
-        onClick = onClick,
-        interactionSource = source,
-        modifier = modifier.magnetic().pressScale(source).heightIn(min = 56.dp),
-        enabled = enabled,
-        shapes = org.avmedia.gshockGoogleSync.theme.buttonShapes(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-    ) {
+    val mod = modifier.magnetic().pressScale(source).heightIn(min = 56.dp)
+    val shapes = org.avmedia.gshockGoogleSync.theme.buttonShapes()
+    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 14.dp)
+    val label: @Composable () -> Unit = {
         AppText(
             text = text.replace(Regex("\\s+"), " ").trim(),
             fontWeight = FontWeight.Bold,
@@ -36,4 +33,14 @@ fun AppButton(
             color = androidx.compose.ui.graphics.Color.Unspecified,
         )
     }
+    if (tonal) {
+        androidx.compose.material3.FilledTonalButton(onClick = onClick, interactionSource = source, modifier = mod, enabled = enabled, shapes = shapes, contentPadding = pad) { label() }
+    } else {
+        androidx.compose.material3.Button(onClick = onClick, interactionSource = source, modifier = mod, enabled = enabled, shapes = shapes, contentPadding = pad) { label() }
+    }
 }
+
+/** A quieter button for secondary actions. */
+@Composable
+fun TonalAppButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    AppButton(text, onClick, modifier, enabled, tonal = true)

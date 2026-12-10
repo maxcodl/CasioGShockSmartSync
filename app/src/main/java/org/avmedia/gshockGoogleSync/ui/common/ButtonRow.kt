@@ -30,11 +30,13 @@ fun ButtonsRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = verticalAlignment
     ) {
-        buttons.forEach { buttonData ->
+        // The last button of a pair is the main action; a lone button is a quiet one.
+        buttons.forEachIndexed { i, buttonData ->
             AppButton(
                 text = buttonData.text,
                 onClick = buttonData.onClick,
                 enabled = buttonData.enabled,
+                tonal = i < buttons.lastIndex || buttons.size == 1,
                 modifier = Modifier
                     .weight(1f)
                     .padding(vertical = buttonSpacing.dp)
