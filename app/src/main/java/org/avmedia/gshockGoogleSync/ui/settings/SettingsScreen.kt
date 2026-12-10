@@ -295,7 +295,7 @@ private fun WatchQuickActions(
     SettingsGroup {
         if (hasHandReset) {
             GroupedLinkRow(
-                icon = Sym.Sync,
+                icon = Sym.Tune,
                 title = "Reset watch hands",
                 subtitle = "Align analog hands to home position",
                 trailing = "Run",

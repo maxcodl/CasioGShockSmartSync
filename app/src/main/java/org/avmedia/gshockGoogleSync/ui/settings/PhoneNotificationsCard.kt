@@ -159,7 +159,7 @@ fun PhoneNotificationsContent(
             }
             Text(
                 "Home Assistant messages are separate.",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
