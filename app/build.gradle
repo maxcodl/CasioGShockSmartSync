@@ -27,7 +27,10 @@ android {
         targetSdk = 37
         versionCode = 42939
         versionName = "42.9.39"
-        buildConfigField "String", "LIBRARY_VERSION", "\"GShockAPI ${libs.versions.gshockapi.get()}\""
+        // Same rule as settings.gradle: the sibling GShockAPI checkout replaces the published one, so say so.
+        def gshockApiDirProp = providers.gradleProperty('gshockApiDir').orNull ?: '../GShockAPI'
+        def gshockApiLocal = gshockApiDirProp != 'none' && file("${rootDir}/${gshockApiDirProp}").exists()
+        buildConfigField "String", "LIBRARY_VERSION", "\"GShockAPI ${libs.versions.gshockapi.get()}${gshockApiLocal ? ' (local)' : ''}\""
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
