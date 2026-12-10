@@ -22,6 +22,18 @@ include ':app'
 // The plugin interface and the plugins come from ExcuseMi/smartsync-plugins through JitPack (gradle/libs.versions.toml).
 // For fast work on both: -PsmartsyncPluginsDir=../smartsync-plugins (or that line in ~/.gradle/gradle.properties)
 // builds them from that checkout instead.
+// The watch library is built from the sibling checkout ../GShockAPI (it holds fixes the published GShockAPI on JitPack
+// lacks, e.g. the GBD-200 battery scale). Without that folder (CI) the published version is used.
+// -PgshockApiDir=<path> picks another checkout; -PgshockApiDir=none forces JitPack.
+def gshockApiDir = providers.gradleProperty('gshockApiDir').orNull ?: '../GShockAPI'
+if (gshockApiDir != 'none' && file(gshockApiDir).exists()) {
+    includeBuild(file(gshockApiDir)) {
+        dependencySubstitution {
+            substitute module("com.github.izivkov:GShockAPI") using project(":api")
+        }
+    }
+}
+
 def smartsyncPluginsDir = providers.gradleProperty('smartsyncPluginsDir').orNull
 if (smartsyncPluginsDir != null) {
     if (!file("$smartsyncPluginsDir/plugin-api/build.gradle").exists()) {
