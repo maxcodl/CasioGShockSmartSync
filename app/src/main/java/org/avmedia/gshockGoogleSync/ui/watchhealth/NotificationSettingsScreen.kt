@@ -116,6 +116,11 @@ private fun ModeRow(title: String, mode: Int?, enabled: Boolean, onChoose: (Int)
                 FilterChip(
                     selected = mode == value, enabled = enabled, onClick = { onChoose(value) },
                     label = { Text(label) }, modifier = Modifier.padding(end = 6.dp),
+                    // A clear selected state, like the pills elsewhere in the app.
+                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
+                    ),
                 )
             }
         }
