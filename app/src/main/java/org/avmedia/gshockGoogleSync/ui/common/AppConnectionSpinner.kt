@@ -53,9 +53,10 @@ fun AppConnectionSpinner(visible: Boolean, modifier: Modifier = Modifier, linkUp
                 text = if (linkUp) "Syncing with the watch..." else "Waiting for the watch...",
                 style = MaterialTheme.typography.bodyMedium,
             )
+            // The connecting screen already tells the user to hold the watch button; a second hint would repeat it.
             if (showHint) {
                 Text(
-                    text = "The watch wakes up every 20-30 seconds. Press any watch button to connect faster.",
+                    text = "The watch wakes up every 20-30 seconds.",
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                 )
