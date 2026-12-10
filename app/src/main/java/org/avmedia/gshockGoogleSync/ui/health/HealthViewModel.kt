@@ -69,7 +69,8 @@ internal fun hasNoStepData(stepData: StepCounterData): Boolean =
 
 internal fun calculateStepMetrics(stepData: StepCounterData, weightKg: Int): Pair<Float, Float> {
     val distanceKm = resolveDistanceKm(stepData)
-    return distanceKm to distanceKm * weightKg * 1.036f
+    // Prefer the energy the watch counted itself over the weight-based estimate.
+    return distanceKm to (stepData.watchKcal?.toFloat() ?: (distanceKm * weightKg * 1.036f))
 }
 
 /** The DW-H5600 step goal comes from the watch and overrides the profile value. */
@@ -119,10 +120,11 @@ internal fun applyExerciseProfileState(
     profile: ExerciseProfile,
     stepData: StepCounterData = current.stepCounterData
 ): HealthState {
+    // A GBD-200 answers this read with 0 / 16665 placeholders: keep the old value when one is not plausible.
     val updated = current.copy(
-        stepGoal = profile.stepGoal,
-        weight = profile.weight,
-        height = profile.height
+        stepGoal = profile.stepGoal.takeIf { it > 0 } ?: current.stepGoal,
+        weight = profile.weight.takeIf { it in 20..300 } ?: current.weight,
+        height = profile.height.takeIf { it in 100..250 } ?: current.height,
     )
     return if (hasNoStepData(stepData)) updated else updated.withStepMetrics(stepData, profile.weight)
 }
@@ -296,6 +298,8 @@ class HealthViewModel @Inject constructor(
             return StepSession.data ?: read
         }
         StepSession.store(read)
+        // Keep the day in the history (the monthly report and the history screen read it from there).
+        org.avmedia.gshockGoogleSync.history.HistoryStore.record(appContext, read)
         return read
     }
 

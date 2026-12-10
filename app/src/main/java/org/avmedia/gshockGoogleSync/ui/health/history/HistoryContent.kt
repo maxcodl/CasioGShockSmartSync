@@ -63,7 +63,8 @@ fun HistoryContent(ui: HistoryUi, events: HistoryEvents, modifier: Modifier = Mo
         ChartCard("Steps", summary(steps, "steps"), ui, n) {
             HistoryChart(listOf(ChartSeries(steps, MaterialTheme.colorScheme.primary)), ChartKind.BARS, ChartAxes("steps", dayLabels), grid = grid, gapColor = gap)
         }
-        ChartCard("Heart rate", summary(rest, "bpm resting"), ui, n) {
+        // Charts with nothing in them are left out (the GBD-200 reports steps only).
+        if (rest.any { it != null } || max.any { it != null }) ChartCard("Heart rate", summary(rest, "bpm resting"), ui, n) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ChartLegend(listOf("Resting" to MaterialTheme.colorScheme.primary, "Max" to MaterialTheme.colorScheme.error))
                 HistoryChart(
@@ -72,17 +73,18 @@ fun HistoryContent(ui: HistoryUi, events: HistoryEvents, modifier: Modifier = Mo
                 )
             }
         }
-        ChartCard("Sleep", summary(sleep.map { it?.div(60f) }, "h", decimals = 1), ui, n) {
+        if (sleep.any { it != null }) ChartCard("Sleep", summary(sleep.map { it?.div(60f) }, "h", decimals = 1), ui, n) {
             HistoryChart(
                 listOf(ChartSeries(sleep.map { it?.div(60f) }, MaterialTheme.colorScheme.tertiary)), ChartKind.BARS,
                 ChartAxes("h", dayLabels), grid = grid, gapColor = gap,
             )
         }
         CalendarCard(ui, events)
+        MonthlyReportCard(ui)
         ui.selected?.let { DetailCard(it, ui, events) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppButton("Export CSV", events.onExportCsv, Modifier.weight(1f))
-            AppButton("Export JSON", events.onExportJson, Modifier.weight(1f))
+            androidx.compose.material3.FilledTonalButton(events.onExportCsv, Modifier.weight(1f)) { Text("Export CSV") }
+            androidx.compose.material3.FilledTonalButton(events.onExportJson, Modifier.weight(1f)) { Text("Export JSON") }
         }
         if (ui.exportNote.isNotBlank()) AppText(ui.exportNote, fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
     }
@@ -143,6 +145,46 @@ private fun CalendarCard(ui: HistoryUi, events: HistoryEvents) {
                 }
             }
             AppText("Filled: a day with data. Dot: a night with data. Empty: nothing read.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The month shown in the calendar, summed up from the stored days, with a few plain-words findings. */
+@Composable
+private fun MonthlyReportCard(ui: HistoryUi) {
+    val locale = LocalConfiguration.current.locales[0]
+    val report = androidx.compose.runtime.remember(ui.days, ui.month, ui.today) { org.avmedia.gshockGoogleSync.history.MonthlyReport.build(ui.days, ui.month, ui.today) }
+    androidx.compose.material3.Surface(
+        Modifier.fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(with(org.avmedia.gshockGoogleSync.theme.ThemePrefs) { 32.dp * cardCorners }),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                ui.month.month.getDisplayName(TextStyle.FULL, locale) + " " + ui.month.year + " report",
+                style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            if (report.daysRecorded > 0) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ReportFigure("Total steps", "%,d".format(locale, report.totalSteps), Modifier.weight(1f))
+                    ReportFigure("Daily average", "%,d".format(locale, report.averageSteps), Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ReportFigure("Distance", "%.1f km".format(locale, report.totalKm), Modifier.weight(1f))
+                    ReportFigure("Energy", "%,d kcal".format(locale, report.totalKcal), Modifier.weight(1f))
+                }
+            }
+            report.insights.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)) }
+        }
+    }
+}
+
+@Composable
+private fun ReportFigure(label: String, value: String, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Surface(modifier, shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
