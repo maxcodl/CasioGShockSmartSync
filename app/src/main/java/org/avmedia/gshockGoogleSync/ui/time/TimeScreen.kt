@@ -69,6 +69,7 @@ fun TimeScreen(
                 val dim = Modifier.alpha(if (state.fromStore) STORED_ALPHA else 1f)
 
                 WatchNameView(modifier = dim.fillMaxWidth())
+                VoiceCommandCard(modifier = dim.fillMaxWidth())
 
                 HomeHero(
                     onSyncTime = { timeViewModel.onAction(TimeAction.SendTimeToWatch) },

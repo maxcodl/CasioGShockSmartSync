@@ -49,41 +49,51 @@ fun WatchNameView(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(40.dp.card()),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        // The voice controls sit in the free space under the battery bar, inside the card, so they never cover
-        // the name or picture and the details above do not move when they appear.
         Column(modifier = Modifier.fillMaxWidth()) {
-            WatchHero(state) {
-            if (state.isVoiceCommandSupported) {
-                AppCard(
-                    modifier = Modifier.padding(top = 14.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        InfoButton(
-                            infoText = stringResource(id = R.string.voice_command_info),
-                            dialogTitle = stringResource(id = R.string.voice_command_info_title),
-                            iconSize = 20.dp,
-                            modifier = Modifier.padding(end = 4.dp)
-                        )
-                        Text(
-                            text = "Verbose",
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                        Switch(
-                            checked = state.isVoiceVerbose,
-                            onCheckedChange = { timeModel.onAction(TimeAction.SetVoiceVerbose(it)) },
-                            modifier = Modifier.scale(0.5f)
-                        )
-                        VoiceCommandTrigger(
-                            isListening = state.isListening,
-                            onClick = { timeModel.onAction(TimeAction.StartVoiceCommand) }
-                        )
-                    }
-                }
+            WatchHero(state)
+        }
+    }
+}
+
+/**
+ * The voice command controls as their own card: how it is explained, whether the answers are spoken in full (Verbose),
+ * and the microphone. Shown only when the watch supports voice commands.
+ */
+@Composable
+fun VoiceCommandCard(
+    modifier: Modifier = Modifier,
+    timeModel: TimeViewModel = hiltViewModel()
+) {
+    val state by timeModel.state.collectAsState()
+    if (!state.isVoiceCommandSupported) return
+    AppCard(
+        modifier = modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(40.dp.card()),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            InfoButton(
+                infoText = stringResource(id = R.string.voice_command_info),
+                dialogTitle = stringResource(id = R.string.voice_command_info_title),
+                iconSize = 24.dp,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Voice commands", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text("Speak the answers in full", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            }
+            Text("Verbose", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
+            Switch(
+                checked = state.isVoiceVerbose,
+                onCheckedChange = { timeModel.onAction(TimeAction.SetVoiceVerbose(it)) },
+            )
+            VoiceCommandTrigger(
+                isListening = state.isListening,
+                onClick = { timeModel.onAction(TimeAction.StartVoiceCommand) }
+            )
         }
     }
 }
@@ -194,7 +204,11 @@ private fun WatchHero(state: TimeState, extra: @Composable () -> Unit = {}) {
         }
         val picture = org.avmedia.gshockGoogleSync.ui.others.watchImageResId(name)
         if (picture == org.avmedia.gshockGoogleSync.R.drawable.gbd_200) {
-            org.avmedia.gshockGoogleSync.ui.others.GbdWatch(Modifier.height(190.dp).padding(top = 28.dp), connected = true)
+            org.avmedia.gshockGoogleSync.ui.others.GbdWatch(
+                Modifier.height(190.dp).padding(top = 28.dp),
+                connected = true,
+                screen = org.avmedia.gshockGoogleSync.ui.others.rememberGbdCycle().value,
+            )
         } else androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(picture),
             contentDescription = name,
