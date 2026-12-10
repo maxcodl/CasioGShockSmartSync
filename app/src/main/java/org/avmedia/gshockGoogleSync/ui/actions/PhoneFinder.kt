@@ -174,6 +174,9 @@ object PhoneFinder {
         state = state.copy(sessionHook = hook)
     }
 
+    /** The watch ended its phone-finder alert: stop ringing. */
+    fun stop(context: Context) = stopRing(context, "Watch ended the alert")
+
     private fun stopRing(context: Context, reason: String = "Unknown") {
         Timber.d("PhoneFinder: stopRing() called. Reason: $reason")
         state.sessionHook?.close()

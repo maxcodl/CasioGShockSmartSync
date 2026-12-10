@@ -13,7 +13,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class SessionEventBridge @Inject constructor(
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) {
     private var subscription: AutoCloseable? = null
 
@@ -51,6 +52,13 @@ class SessionEventBridge @Inject constructor(
             EventAction("ApiError") {
                 val errorMsg = ProgressEvents.getPayload("ApiError")?.toString() ?: "API Error"
                 sessionManager.onApiError(errorMsg)
+            },
+            // The watch's own "Phone finder": ring the phone until the watch ends it, the phone is lifted or 30 s pass.
+            EventAction("FindPhone") {
+                org.avmedia.gshockGoogleSync.ui.actions.PhoneFinder.ring(context, sessionManager.activeSession)
+            },
+            EventAction("FindPhoneStop") {
+                org.avmedia.gshockGoogleSync.ui.actions.PhoneFinder.stop(context)
             },
             EventAction("RunActions") {
                 sessionManager.onRunActionsRequested()
