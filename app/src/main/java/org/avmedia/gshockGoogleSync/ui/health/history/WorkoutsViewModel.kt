@@ -34,6 +34,7 @@ class WorkoutsViewModel @Inject constructor(
         onOpenList = { open -> _ui.update { it.copy(listOpen = open, selected = null) } },
         onExportCsv = { export(json = false) },
         onExportJson = { export(json = true) },
+        onExportGpx = ::exportGpx,
     )
 
     private fun select(w: WorkoutRow?) {
@@ -48,6 +49,13 @@ class WorkoutsViewModel @Inject constructor(
         viewModelScope.launch {
             val shared = withContext(Dispatchers.IO) { runCatching { WorkoutShare.share(context, json) }.getOrDefault(false) }
             _ui.update { it.copy(exportNote = if (shared) "" else "No workouts to export yet.") }
+        }
+    }
+
+    private fun exportGpx(w: WorkoutRow) {
+        viewModelScope.launch {
+            val shared = withContext(Dispatchers.IO) { runCatching { WorkoutShare.shareGpx(context, w.startMs, w.sport) }.getOrDefault(false) }
+            _ui.update { it.copy(exportNote = if (shared) "" else "No GPS or workout data to export as GPX.") }
         }
     }
 }

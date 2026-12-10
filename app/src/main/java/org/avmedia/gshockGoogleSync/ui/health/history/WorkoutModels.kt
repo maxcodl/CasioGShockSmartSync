@@ -28,6 +28,7 @@ class WorkoutEvents(
     val onOpenList: (Boolean) -> Unit = {},
     val onExportCsv: () -> Unit = {},
     val onExportJson: () -> Unit = {},
+    val onExportGpx: (WorkoutRow) -> Unit = {},
 )
 
 /**

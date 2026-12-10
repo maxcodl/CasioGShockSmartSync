@@ -92,7 +92,9 @@ data class HealthState(
     val weight: Int = 70, // kg
     val height: Int = 170, // cm
     val calories: Float = 0f,
-    val distanceKm: Float = 0f
+    val distanceKm: Float = 0f,
+    val moveActivityLogs: List<org.avmedia.gshockapi.io.MoveActivityLogCodec.ActivityRecord> = emptyList(),
+    val moveLogsLoading: Boolean = false,
 )
 
 sealed interface HealthAction {
@@ -107,6 +109,9 @@ sealed interface HealthAction {
 
     /** The screen was opened: shows the stored day and starts a read by itself ([HealthOpenRead]). */
     data object ScreenOpened : HealthAction
+
+    /** Reads pending Move / G-SQUAD activity and GPS logs over DRSP + Convoy. */
+    data object SyncMoveActivityLogs : HealthAction
 }
 
 internal fun applyExerciseProfileState(
@@ -250,6 +255,17 @@ class HealthViewModel @Inject constructor(
             }
 
             HealthAction.RefreshState -> refreshState()
+
+            HealthAction.SyncMoveActivityLogs -> syncMoveActivityLogs()
+        }
+    }
+
+    private fun syncMoveActivityLogs() {
+        if (_state.value.moveLogsLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(moveLogsLoading = true) }
+            val records = runCatching { api.getMoveActivityLogs() }.getOrDefault(emptyList())
+            _state.update { it.copy(moveActivityLogs = records, moveLogsLoading = false) }
         }
     }
 

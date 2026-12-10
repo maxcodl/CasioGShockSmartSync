@@ -83,6 +83,9 @@ private fun WorkoutDetailCard(d: WorkoutDetail, ui: WorkoutsUi, events: WorkoutE
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppText("${w.sportName}, ${WorkoutText.start(w.startMs, ui.zone)}", fontSize = 16.sp, modifier = Modifier.weight(1f))
+                if (w.hasGps || d.samples.any { it.latitude != null && it.longitude != null }) {
+                    TextButton(onClick = { events.onExportGpx(w) }) { Text("GPX") }
+                }
                 TextButton(onClick = { events.onSelect(null) }) { Text("Close") }
             }
             WorkoutText.lines(w).forEach { (k, v) ->

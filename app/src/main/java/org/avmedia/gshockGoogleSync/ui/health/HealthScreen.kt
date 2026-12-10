@@ -39,7 +39,9 @@ import org.avmedia.gshockGoogleSync.ui.common.ButtonsRow
 import org.avmedia.gshockGoogleSync.ui.common.ScreenTitle
 
 @Composable
-fun HealthScreen() {
+fun HealthScreen(
+    onOpenActivityTracker: () -> Unit = {},
+) {
     var showProfileDialog by remember { mutableStateOf(false) }
     val healthViewModel: HealthViewModel = hiltViewModel()
     val state by healthViewModel.state.collectAsState()
@@ -106,10 +108,36 @@ fun HealthScreen() {
                             healthViewModel = healthViewModel
                         )
 
-                        // Week and month charts, calendar and export of what the watch has delivered so far
-                        if (WatchInfo.model == WatchInfo.WatchModel.DW_H5600) {
+                        // Offline Activity Tracker + local Health Connect + Readiness & Load dashboard
+                        org.avmedia.gshockGoogleSync.ui.common.AppCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Activity & Fitness Tracker", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "On-device watch + Health Connect fusion, live GPS/step workout tracker, readiness & VO2max.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                org.avmedia.gshockGoogleSync.ui.common.AppButton(
+                                    text = "Open Fitness Tracker",
+                                    onClick = onOpenActivityTracker,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+
+                        // Week and month charts, calendar and export of what the watch and local tracker stored
+                        if (WatchInfo.model == WatchInfo.WatchModel.DW_H5600 || WatchInfo.hasStepCounter) {
                             org.avmedia.gshockGoogleSync.ui.health.history.HistorySection(Modifier.fillMaxWidth())
                             org.avmedia.gshockGoogleSync.ui.health.history.WorkoutsSection(Modifier.fillMaxWidth())
+                        }
+
+                        if (WatchInfo.protocol is org.avmedia.gshockapi.protocols.MoveProtocol) {
+                            MoveActivityLogsCard(
+                                logs = state.moveActivityLogs,
+                                loading = state.moveLogsLoading,
+                                onSync = { healthViewModel.onAction(HealthAction.SyncMoveActivityLogs) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
@@ -145,6 +173,49 @@ fun HealthScreen() {
         ProfileDialog(
             onDismiss = { showProfileDialog = false }
         )
+    }
+}
+
+@Composable
+private fun MoveActivityLogsCard(
+    logs: List<org.avmedia.gshockapi.io.MoveActivityLogCodec.ActivityRecord>,
+    loading: Boolean,
+    onSync: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    org.avmedia.gshockGoogleSync.ui.common.AppCard(modifier = modifier) {
+        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Activity & GPS logs", style = MaterialTheme.typography.titleMedium)
+                ButtonData(
+                    text = if (loading) "Syncing..." else "Sync logs",
+                    onClick = onSync,
+                    enabled = !loading,
+                ).let { btn ->
+                    org.avmedia.gshockGoogleSync.ui.common.AppButton(
+                        text = btn.text,
+                        onClick = btn.onClick,
+                        enabled = btn.enabled,
+                    )
+                }
+            }
+            if (logs.isEmpty()) {
+                Text(
+                    if (loading) "Reading activity headers from watch..." else "No pending activity logs loaded yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                logs.forEach { rec ->
+                    val timeLabel = rec.startUtc?.toString()?.replace('T', ' ') ?: "Slot ${rec.slot + 1}"
+                    val gpsTag = if (rec.hasGps) " • GPS ${rec.gpsBytes.size} B" else ""
+                    Text(
+                        "$timeLabel — ${rec.activityBytes.size} B$gpsTag",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
     }
 }
 
