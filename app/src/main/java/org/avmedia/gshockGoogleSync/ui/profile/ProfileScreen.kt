@@ -221,7 +221,8 @@ fun ProfileScreen(
                     RowDivider()
                     SettingRow(title = "Battery", leading = { Icon(Sym.BatteryFull, null, tint = MaterialTheme.colorScheme.primary) }) {
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("${time.batteryLevel}%", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            // GBD-200: the scale is unconfirmed, show the raw step 0..6 instead of a percentage.
+                            Text(if ("GBD-200" in time.watchName) "${(time.batteryLevel * 6 + 50) / 100} of 6" else "${time.batteryLevel}%", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                             LinearProgressIndicator(
                                 progress = { time.batteryLevel / 100f },
                                 modifier = Modifier.padding(top = 6.dp).size(width = 96.dp, height = 6.dp),

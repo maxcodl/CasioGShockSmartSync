@@ -49,14 +49,13 @@ fun WatchNameView(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(40.dp.card()),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            WatchHero(state)
-
+        // The voice controls sit in the free space under the battery bar, inside the card, so they never cover
+        // the name or picture and the details above do not move when they appear.
+        Column(modifier = Modifier.fillMaxWidth()) {
+            WatchHero(state) {
             if (state.isVoiceCommandSupported) {
                 AppCard(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
+                    modifier = Modifier.padding(top = 14.dp)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -83,6 +82,7 @@ fun WatchNameView(
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -142,7 +142,7 @@ fun PreviewWatchName() {
 
 /** The watch at a glance: its picture, name, connection, battery and temperature. */
 @Composable
-private fun WatchHero(state: TimeState) {
+private fun WatchHero(state: TimeState, extra: @Composable () -> Unit = {}) {
     val watchFeatureManager = org.avmedia.gshockGoogleSync.ui.common.LocalWatchFeatureManager.current
     val name = state.watchName.ifBlank { "No watch" }
     Row(
@@ -161,14 +161,16 @@ private fun WatchHero(state: TimeState) {
                 modifier = Modifier.padding(top = 20.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
+                // The GBD-200's battery scale is unconfirmed (the watch sends a raw step 0..6), so show the step, not a percentage.
+                val steps = "GBD-200" in name
                 Text(
-                    text = "${state.batteryLevel}",
+                    text = if (steps) "${(state.batteryLevel * 6 + 50) / 100}" else "${state.batteryLevel}",
                     style = MaterialTheme.typography.displayMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     color = if (state.batteryLevel in 1..19) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = "% battery",
+                    text = if (steps) "of 6 battery steps" else "% battery",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -188,6 +190,7 @@ private fun WatchHero(state: TimeState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            extra()
         }
         androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(org.avmedia.gshockGoogleSync.ui.others.watchImageResId(name)),

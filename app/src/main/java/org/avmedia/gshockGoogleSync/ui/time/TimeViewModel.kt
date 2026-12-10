@@ -263,6 +263,7 @@ class TimeViewModel @Inject constructor(
             timerChanges.setBaseline(timer, timer)
             val homeTime = if (watchFeatureManager.isFeatureSupported(FEATURE_HOME_TIME)) api.getHomeTime() else ""
             val batteryLevel = api.getBatteryLevel()
+            timber.log.Timber.i("Battery: shown %d%% (GBD-200 raw step is this * 6 / 100)", batteryLevel)
             val temperature = api.getWatchTemperature()
             val watchName = api.getWatchName()
             val isVoiceCommandSupported = voiceCommandManager.isRecognitionAvailable()

@@ -4,6 +4,7 @@ import androidx.compose.material3.toShape
 import org.avmedia.gshockGoogleSync.ui.common.Sym
 
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.PlayArrow
 import android.widget.Toast
 import androidx.compose.ui.unit.Dp
@@ -113,6 +114,7 @@ fun PreConnectionScreen(
     val pluginsVm: org.avmedia.gshockGoogleSync.plugins.PluginsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
 
     val timeoutJob = remember { mutableStateOf<Job?>(null) }
+    var showScan by remember { mutableStateOf(false) }
 
     val handleSuccessfulPairing = { device: BluetoothDevice ->
         timeoutJob.value?.cancel()
@@ -220,6 +222,32 @@ fun PreConnectionScreen(
 
     PreparingPairingDialog(visible = showPreparing, ptrConnectionViewModel = ptrConnectionViewModel)
 
+    if (showScan) {
+        WatchScanDialog(
+            onPick = { address ->
+                Timber.i("Watch picked from scan list: $address")
+                showScan = false
+                ptrConnectionViewModel.associateWithUi(
+                    context,
+                    object : ICDPDelegate {
+                        override fun onChooserReady(chooserLauncher: IntentSender) {
+                            launcher.launch(IntentSenderRequest.Builder(chooserLauncher).build())
+                        }
+
+                        override fun onError(error: String) {
+                            Timber.i(error)
+                            WatchList.pairingEnded()
+                        }
+                    }
+                )
+            },
+            onDismiss = {
+                showScan = false
+                WatchList.pairingEnded()
+            }
+        )
+    }
+
     LaunchedEffect(triggerPairing) {
         if (triggerPairing) {
             ptrConnectionViewModel.associate(
@@ -249,6 +277,13 @@ fun PreConnectionScreen(
                     .weight(1f)
                     .fillMaxWidth()) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        if (pairedDevices.isNotEmpty()) {
+                            ConnectingPanel(
+                                name = (pairedDevices.firstOrNull { it.isLastUsed } ?: pairedDevices.first()).name,
+                                imageResId = watchImageResId(watchName),
+                                modifier = Modifier.align(Alignment.Center),
+                            )
+                        } else {
                         androidx.compose.material3.MaterialTheme.colorScheme.let { cs ->
                             org.avmedia.gshockGoogleSync.ui.common.SpinningShape(
                                 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class) androidx.compose.material3.MaterialShapes.Cookie12Sided.toShape(),
@@ -260,17 +295,19 @@ fun PreConnectionScreen(
                             modifier = Modifier.fillMaxSize(),
                             imageResId = watchImageResId(watchName),
                             isAlwaysConnected = org.avmedia.gshockapi.WatchInfo.isAlwaysConnected(watchName),
+                            // The pairing steps are only for a watch that is not saved yet.
                             instructionResId = connectInstructionResId(watchName)
                         )
+                        }
 
 
                         Box(
                             modifier =
                                 Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(bottom = 8.dp)
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 6.dp, end = 16.dp)
                                     .fillMaxWidth(0.5f)
-                                    .fillMaxHeight(1f - GUIDELINE_LIST_TOP)
+                                    .heightIn(max = 200.dp)
                         ) {
                             PairedDeviceList(
                                 devices = pairedDevices,
@@ -280,7 +317,7 @@ fun PreConnectionScreen(
                                 onAllowConnection = { device, allow ->
                                     ptrConnectionViewModel.toggleAllowConnection(device.address, allow)
                                 },
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
 
@@ -290,22 +327,6 @@ fun PreConnectionScreen(
                                 .align(Alignment.TopCenter)
                                 .padding(top = 80.dp, start = 16.dp, end = 16.dp)
                         )
-
-                        if (watchSwitch == null) {
-                            org.avmedia.gshockGoogleSync.ui.common.FilledTonalButton(
-                                onClick = { ptrConnectionViewModel.startDemo() },
-                                shapes = org.avmedia.gshockGoogleSync.theme.buttonShapes(),
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 22.dp),
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(top = 24.dp, start = 16.dp)
-                                    .height(52.dp),
-                            ) {
-                                Icon(Sym.PlayArrow, null, modifier = Modifier.size(24.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Demo", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
 
                         Row(
                             modifier = Modifier
@@ -335,26 +356,7 @@ fun PreConnectionScreen(
                             isFlashing = pairedDevices.isEmpty(),
                             onClick = {
                                 watchSwitch?.startPairing()
-                                ptrConnectionViewModel.associateWithUi(
-                                    context,
-                                    object : ICDPDelegate {
-                                        override fun onChooserReady(
-                                            chooserLauncher: IntentSender
-                                        ) {
-                                            launcher.launch(
-                                                IntentSenderRequest.Builder(
-                                                    chooserLauncher
-                                                )
-                                                    .build()
-                                            )
-                                        }
-
-                                        override fun onError(error: String) {
-                                            Timber.i(error)
-                                            WatchList.pairingEnded()
-                                        }
-                                    }
-                                )
+                                showScan = true
                             }
                         )
                         }
@@ -366,6 +368,33 @@ fun PreConnectionScreen(
 }
 
 // --- Composable Components ---
+
+/** Shown instead of the pairing page when a watch is already saved: the app is just waiting for it to connect. */
+@Composable
+private fun ConnectingPanel(name: String, imageResId: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(imageResId),
+            contentDescription = null,
+            modifier = Modifier.height(300.dp),
+        )
+        Text(
+            "Connecting to $name",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        )
+        Text(
+            "Press and hold the watch button for 3 seconds if it does not connect on its own.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}
 
 @Composable
 fun PairButton(modifier: Modifier = Modifier, onClick: () -> Unit, isFlashing: Boolean = false) {
@@ -396,6 +425,7 @@ fun PairButton(modifier: Modifier = Modifier, onClick: () -> Unit, isFlashing: B
 fun connectInstructionResId(watchName: String): Int? = when {
     "OCW-S400" in watchName -> R.string.ocw_s400_connect_instruction
     "OCW-S7000" in watchName -> R.string.ocw_s7000_connect_instruction
+    "GBD-200" in watchName -> R.string.gbd_200_connect_instruction
     else -> null
 }
 
