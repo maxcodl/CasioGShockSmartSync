@@ -58,13 +58,13 @@ fun MoveControlsScreen(
                         Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(ui.watchName.ifBlank { "G-SHOCK Move" }, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                text = ui.statusMessage.ifBlank { "Local BLE controls (0x11, 0x1A, 0x41, 0x43, 0x48, 0x4C, 0x51)" },
+                                text = ui.statusMessage.ifBlank { "Local Bluetooth controls for your watch" },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         TonalAppButton(
-                            text = if (ui.working) "Busy..." else "Read Watch",
+                            text = if (ui.working) "Reading watch..." else "Read Watch",
                             onClick = viewModel::refreshAll,
                             enabled = !ui.working,
                         )
@@ -73,7 +73,7 @@ fun MoveControlsScreen(
             }
 
             item(key = "ble_link") {
-                SectionHeader(Sym.Sync, "BLE Link & Auto-Reconnect (0x11)")
+                SectionHeader(Sym.Sync, "Bluetooth link & auto-reconnect")
                 SettingsGroup {
                     val conn = ui.bleConnection
                     Row(
@@ -120,13 +120,13 @@ fun MoveControlsScreen(
             }
 
             item(key = "ble_alerts") {
-                SectionHeader(Sym.NotificationsActive, "BLE Alert Modes (0x11)")
+                SectionHeader(Sym.NotificationsActive, "Alert modes")
                 SettingsGroup {
                     val alerts = ui.bleAlerts
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AlertLevelRow("Call alert (${alerts?.call ?: "-"})", alerts?.call, !ui.working && alerts != null, viewModel::setBleCallAlert)
-                        AlertLevelRow("Mail alert (${alerts?.mail ?: "-"})", alerts?.mail, !ui.working && alerts != null, viewModel::setBleMailAlert)
-                        AlertLevelRow("SNS / App alert (${alerts?.sns ?: "-"})", alerts?.sns, !ui.working && alerts != null, viewModel::setBleSnsAlert)
+                        AlertLevelRow(alerts?.call?.let { "Call alert ($it)" } ?: "Call alert",alerts?.call, !ui.working && alerts != null, viewModel::setBleCallAlert)
+                        AlertLevelRow(alerts?.mail?.let { "Mail alert ($it)" } ?: "Mail alert",alerts?.mail, !ui.working && alerts != null, viewModel::setBleMailAlert)
+                        AlertLevelRow(alerts?.sns?.let { "SNS / App alert ($it)" } ?: "SNS / App alert",alerts?.sns, !ui.working && alerts != null, viewModel::setBleSnsAlert)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -145,7 +145,7 @@ fun MoveControlsScreen(
             }
 
             item(key = "hands_buzzer") {
-                SectionHeader(Sym.Tune, "Hand Alignment (0x1A) & Buzzer (0x4C)")
+                SectionHeader(Sym.Tune, "Hand alignment & buzzer")
                 SettingsGroup {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -189,7 +189,7 @@ fun MoveControlsScreen(
                             )
                         }
                         TonalAppButton(
-                            text = "Send Test 1.0 km Run Ping (0x48)",
+                            text = "Send test 1.0 km run ping",
                             onClick = { viewModel.pushRunLocationPing(10) },
                             enabled = !ui.working,
                             modifier = Modifier.fillMaxWidth(),
