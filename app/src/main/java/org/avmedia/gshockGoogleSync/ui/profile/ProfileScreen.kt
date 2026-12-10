@@ -194,9 +194,13 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    BatteryTank(time.batteryLevel, Modifier.weight(1f).fillMaxHeight())
+                    val features = org.avmedia.gshockGoogleSync.ui.common.LocalWatchFeatureManager.current
+                    BatteryTank(time.batteryLevel, Modifier.weight(1f).fillMaxHeight(), steps = "GBD-200" in time.watchName)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatTile(Sym.Thermostat, "${time.temperature}\u00B0C", "Wrist temp", Modifier.fillMaxWidth().weight(1f))
+                        // Only watches with a thermometer: the GBD-200 has none, its reply holds no real temperature.
+                        if (features.isFeatureSupported("time.temperature")) {
+                            StatTile(Sym.Thermostat, "${time.temperature}\u00B0C", "Wrist temp", Modifier.fillMaxWidth().weight(1f))
+                        }
                         StatTile(Sym.Bluetooth, if (demo) "Demo" else if (connected) "Live" else "Off", "Watch", Modifier.fillMaxWidth().weight(1f))
                     }
                 }
@@ -230,9 +234,11 @@ fun ProfileScreen(
                             )
                         }
                     }
-                    RowDivider()
-                    SettingRow(title = "Temperature", leading = { Icon(Sym.Thermostat, null, tint = MaterialTheme.colorScheme.primary) }) {
-                        Text("${time.temperature}\u00B0C", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    if (org.avmedia.gshockGoogleSync.ui.common.LocalWatchFeatureManager.current.isFeatureSupported("time.temperature")) {
+                        RowDivider()
+                        SettingRow(title = "Temperature", leading = { Icon(Sym.Thermostat, null, tint = MaterialTheme.colorScheme.primary) }) {
+                            Text("${time.temperature}\u00B0C", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                     if (time.homeTime.isNotBlank()) {
                         RowDivider()
@@ -291,7 +297,7 @@ private fun StatTile(icon: androidx.compose.ui.graphics.vector.ImageVector, valu
 
 /** A light card whose fill rises with the battery level, like liquid in a tank. */
 @Composable
-private fun BatteryTank(level: Int, modifier: Modifier = Modifier) {
+private fun BatteryTank(level: Int, modifier: Modifier = Modifier, steps: Boolean = false) {
     val fill by androidx.compose.animation.core.animateFloatAsState(
         level.coerceIn(0, 100) / 100f,
         androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 120f), label = "tank",
@@ -307,8 +313,9 @@ private fun BatteryTank(level: Int, modifier: Modifier = Modifier) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Text("BATTERY", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = c.inverseOnSurface.copy(alpha = 0.6f))
             Column {
-                org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber("$level%", fontSize = 44.sp, fontWeight = FontWeight.Bold, color = c.inverseOnSurface)
-                Text(if (level < 20) "Low" else "Healthy", style = MaterialTheme.typography.bodySmall, color = c.inverseOnSurface.copy(alpha = 0.65f))
+                // GBD-200: the watch sends a step 0..6 and its percentage scale is unconfirmed, so show the step.
+                org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(if (steps) "${(level * 6 + 50) / 100} of 6" else "$level%", fontSize = 44.sp, fontWeight = FontWeight.Bold, color = c.inverseOnSurface)
+                Text(if (steps) "Battery step" else if (level < 20) "Low" else "Healthy", style = MaterialTheme.typography.bodySmall, color = c.inverseOnSurface.copy(alpha = 0.65f))
             }
         }
     }
