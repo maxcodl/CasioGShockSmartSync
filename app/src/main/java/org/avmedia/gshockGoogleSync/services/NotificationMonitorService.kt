@@ -1,6 +1,7 @@
 package org.avmedia.gshockGoogleSync.services
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -51,12 +52,18 @@ class NotificationMonitorService : NotificationListenerService() {
         // Forward notifications only while a watch session is Ready. Read from the Session at the
         // moment of use, so a recreated service instance cannot miss a connection event.
         if (!sessionManager.isReady) return
-        // Ongoing ones (media players, navigation, downloads) are not messages, whatever the mode; calls are kept.
+        // Ongoing or foreground-service statuses (media players, navigation, downloads, service notices) and silent channels
+        // are not actionable alerts and would buzz the watch unexpectedly; incoming calls are kept.
         val n = sbn.notification
-        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0 && n.category != Notification.CATEGORY_CALL) return
+        if (sbn.packageName == packageName) return
+        if (n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0 &&
+            n.category != Notification.CATEGORY_CALL
+        ) return
+        val importance = importanceOf(sbn)
+        if (importance in 0 until NotificationManager.IMPORTANCE_DEFAULT) return
         // The connected watch's own choice: all apps (upstream's behaviour), only the chosen ones, or off. One App log
         // line per notification (app, sent or skipped and why); a watch without notifications gets nothing.
-        val posted = PostedNotification(sbn.packageName, sbn.notification.flags, importanceOf(sbn))
+        val posted = PostedNotification(sbn.packageName, sbn.notification.flags, importance)
         if (!forwarder(applicationContext).decide(posted, getAppName(sbn.packageName), packageName)) return
 
         // A group's summary only repeats its messages, which are posted on their own.
