@@ -67,6 +67,22 @@ private val MORE_CITIES = listOf(
     City("Tokyo", "Asia/Tokyo"),
 )
 
+private const val CITIES_KEY = "WorldClocks"
+
+/** The saved extra cities; the five defaults until the person first changes the list. */
+private fun loadCities(context: android.content.Context): List<City> {
+    val raw = org.avmedia.gshockGoogleSync.utils.LocalDataStorage.get(context, CITIES_KEY, null) ?: return MORE_CITIES
+    return raw.lines().mapNotNull { line ->
+        val parts = line.split('|')
+        if (parts.size == 2 && runCatching { ZoneId.of(parts[1]) }.isSuccess) City(parts[0], parts[1]) else null
+    }
+}
+
+private fun saveCities(context: android.content.Context, cities: List<City>) =
+    org.avmedia.gshockGoogleSync.utils.LocalDataStorage.put(context, CITIES_KEY, cities.joinToString("\n") { "${it.name.replace('|', ' ')}|${it.zone}" })
+
+private fun zoneName(zone: String) = zone.substringAfterLast('/').replace('_', ' ')
+
 private val DIGIT_ROW = 104.dp
 
 private val BIG = TextStyle(
@@ -92,9 +108,11 @@ private fun utcLabel(totalSeconds: Int): String {
 fun WorldClockView(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val local = remember { ZoneId.systemDefault() }
-    val cities = remember {
-        listOf(City(local.id.substringAfterLast('/').replace('_', ' '), local.id)) + MORE_CITIES.filter { it.zone != local.id }
-    }
+    // The local city is always first and stays; the rest are the person's own list (add and remove).
+    val extra = remember { androidx.compose.runtime.mutableStateListOf<City>().also { it.addAll(loadCities(context).filter { c -> c.zone != local.id }) } }
+    val cities = listOf(City(zoneName(local.id), local.id)) + extra
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var is24 by rememberSaveable { mutableStateOf(DateFormat.is24HourFormat(context)) }
     val now by produceState(Instant.now()) {
@@ -104,13 +122,17 @@ fun WorldClockView(modifier: Modifier = Modifier) {
         }
     }
 
-    val city = cities[selected]
+    val city = cities[selected.coerceIn(0, cities.lastIndex)]
     val zdt = now.atZone(ZoneId.of(city.zone))
     val ink = MaterialTheme.colorScheme.onBackground
     val faint = ink.copy(alpha = 0.3f)
 
     Column(modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            // The pencil turns editing on (Add city and remove show); the tick turns it off.
+            androidx.compose.material3.IconButton(onClick = { editing = !editing }) {
+                Icon(if (editing) Sym.Check else Sym.Edit, if (editing) "Done" else "Edit", tint = MaterialTheme.colorScheme.primary)
+            }
             SingleChoice(listOf("12h", "24h"), if (is24) 1 else 0) { is24 = it == 1 }
         }
 
@@ -147,11 +169,23 @@ fun WorldClockView(modifier: Modifier = Modifier) {
         )
 
         Spacer(Modifier.height(16.dp))
-        cities.chunked(2).forEachIndexed { row, pair ->
+        // The cities, then (only while editing) an "Add city" tile (null) at the end.
+        (if (editing) cities + null else cities).chunked(2).forEachIndexed { row, pair ->
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEachIndexed { col, c ->
                     val index = row * 2 + col
-                    CityCard(c, now, is24, selected = index == selected, modifier = Modifier.weight(1f)) { selected = index }
+                    if (c == null) {
+                        AddCityCard(Modifier.weight(1f)) { adding = true }
+                    } else {
+                        val removing = editing && index > 0
+                        CityCard(c, now, is24, selected = index == selected && !removing, removing = removing, modifier = Modifier.weight(1f)) {
+                            if (removing) {
+                                extra.removeAt(index - 1)
+                                saveCities(context, extra)
+                                selected = selected.coerceAtMost(extra.size)
+                            } else selected = index
+                        }
+                    }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
@@ -159,10 +193,76 @@ fun WorldClockView(modifier: Modifier = Modifier) {
 
         UtcRuler(offsetHours = zdt.offset.totalSeconds / 3600f)
     }
+
+    if (adding) {
+        CityPicker(
+            taken = cities.map { it.zone }.toSet(),
+            onPick = { zone ->
+                extra.add(City(zoneName(zone), zone))
+                saveCities(context, extra)
+                adding = false
+            },
+            onDismiss = { adding = false },
+        )
+    }
 }
 
 @Composable
-private fun CityCard(city: City, now: Instant, is24: Boolean, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun AddCityCard(modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(28.dp.card()))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .pressClickable(onClick = onClick)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text("+", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary)
+        Text("Add city", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Search the time zones and pick one; zones already shown are left out. */
+@Composable
+private fun CityPicker(taken: Set<String>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val zones = remember {
+        ZoneId.getAvailableZoneIds()
+            .filter { '/' in it && !it.startsWith("Etc/") && !it.startsWith("SystemV/") }
+            .sorted()
+    }
+    val shown = remember(query, taken) {
+        val q = query.trim().replace(' ', '_')
+        zones.filter { it !in taken && (q.isEmpty() || it.contains(q, ignoreCase = true)) }.take(80)
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add a city") },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(
+                    value = query, onValueChange = { query = it }, singleLine = true,
+                    label = { Text("Search, e.g. Dubai or Sydney") }, modifier = Modifier.fillMaxWidth(),
+                )
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().height(280.dp).padding(top = 8.dp)) {
+                    items(shown.size) { i ->
+                        val zone = shown[i]
+                        Column(Modifier.fillMaxWidth().pressClickable(onClick = { onPick(zone) }).padding(vertical = 10.dp)) {
+                            Text(zoneName(zone), fontSize = 16.sp)
+                            Text(zone.substringBefore('/') + " · " + utcLabel(java.time.ZonedDateTime.now(ZoneId.of(zone)).offset.totalSeconds), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun CityCard(city: City, now: Instant, is24: Boolean, selected: Boolean, modifier: Modifier, removing: Boolean = false, onClick: () -> Unit) {
     val z = now.atZone(ZoneId.of(city.zone))
     val bg = animatedColor(if (selected) MaterialTheme.colorScheme.inverseSurface else MaterialTheme.colorScheme.surfaceContainerHigh)
     val fg = animatedColor(if (selected) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onSurface)
@@ -176,7 +276,8 @@ private fun CityCard(city: City, now: Instant, is24: Boolean, selected: Boolean,
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(city.name, fontSize = 15.sp, color = fg, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-            Text(utcLabel(z.offset.totalSeconds), fontSize = 11.sp, color = fg.copy(alpha = 0.55f), maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+            if (removing) Text("✕ Remove", fontSize = 11.sp, color = MaterialTheme.colorScheme.error, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+            else Text(utcLabel(z.offset.totalSeconds), fontSize = 11.sp, color = fg.copy(alpha = 0.55f), maxLines = 1, modifier = Modifier.padding(start = 6.dp))
         }
         Text(if (day) "Day ☀️" else "Night 🌙", fontSize = 12.sp, color = fg.copy(alpha = 0.6f), modifier = Modifier.padding(top = 22.dp))
         AnimatedNumber(
