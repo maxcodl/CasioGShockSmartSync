@@ -11,6 +11,11 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.avmedia.gshockGoogleSync.R
 import org.avmedia.gshockapi.ProgressEvents
 import timber.log.Timber
@@ -22,12 +27,27 @@ class GShockCompanionDeviceService : CompanionDeviceService() {
     @javax.inject.Inject lateinit var pluginHub: org.avmedia.gshockGoogleSync.plugins.PluginHub
 
     // The plugins' own links (the Home Assistant push socket) live as long as this foreground service does.
+    @javax.inject.Inject lateinit var sessionManager: org.avmedia.gshockGoogleSync.session.SessionManager
+
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+    @Volatile private var phase: org.avmedia.gshockGoogleSync.session.SessionPhase = org.avmedia.gshockGoogleSync.session.SessionPhase.Disconnected
+
     override fun onCreate() {
         super.onCreate()
+        // Protected as soon as the system binds us, not only after "appeared".
+        startForegroundServicePromotion()
         pluginHub.backgroundStarted()
+        // The notification says what the link is doing now, not a fixed "active".
+        scope.launch {
+            sessionManager.sessionState.map { it.phase }.distinctUntilChanged().collect {
+                phase = it
+                startForegroundServicePromotion()
+            }
+        }
     }
 
     override fun onDestroy() {
+        scope.cancel()
         pluginHub.backgroundStopped()
         super.onDestroy()
     }
@@ -110,9 +130,8 @@ class GShockCompanionDeviceService : CompanionDeviceService() {
 
         Timber.i(logMessage)
 
-        if (type == "DeviceAppeared") {
-            startForegroundServicePromotion()
-        }
+        // Any presence event (also "disappeared", which can be a blip) keeps the service protected.
+        startForegroundServicePromotion()
         ProgressEvents.onNext(type, sanitized)
     }
 
@@ -127,9 +146,30 @@ class GShockCompanionDeviceService : CompanionDeviceService() {
         nm.createNotificationChannel(channel)
 
             val notification = NotificationCompat.Builder(this, channelId)
-                .setContentTitle("Watch Connecting")
-                .setContentText("Keeping connection alive...")
-                .setSmallIcon(R.drawable.ic_watch_later_black_24dp)
+                .setContentTitle(
+                    when (phase) {
+                        is org.avmedia.gshockGoogleSync.session.SessionPhase.Ready -> "Watch connected"
+                        org.avmedia.gshockGoogleSync.session.SessionPhase.Connecting -> "Connecting to the watch"
+                        else -> "Watch not connected"
+                    }
+                )
+                .setContentText(
+                    when (phase) {
+                        is org.avmedia.gshockGoogleSync.session.SessionPhase.Ready -> "Tap to open the app"
+                        org.avmedia.gshockGoogleSync.session.SessionPhase.Connecting -> "Waiting for the watch to wake up"
+                        else -> "Reconnects when the watch is nearby"
+                    }
+                )
+                .setSmallIcon(R.drawable.ic_stat_watch)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(
+                    android.app.PendingIntent.getActivity(
+                        this,
+                        0,
+                        packageManager.getLaunchIntentForPackage(packageName),
+                        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+                )
                 .build()
 
             try {
