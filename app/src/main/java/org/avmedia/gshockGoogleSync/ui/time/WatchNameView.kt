@@ -25,6 +25,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -71,29 +73,50 @@ fun VoiceCommandCard(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(40.dp.card()),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            InfoButton(
-                infoText = stringResource(id = R.string.voice_command_info),
-                dialogTitle = stringResource(id = R.string.voice_command_info_title),
-                iconSize = 24.dp,
-                modifier = Modifier.padding(end = 8.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Voice commands", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                Text("Speak the answers in full", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
+            // Title, its help, and the microphone as the one obvious action.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Voice commands", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        InfoButton(
+                            infoText = stringResource(id = R.string.voice_command_info),
+                            dialogTitle = stringResource(id = R.string.voice_command_info_title),
+                            iconSize = 20.dp,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                    Text(
+                        if (state.isListening) "Listening..." else "Tap the mic and speak",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    VoiceCommandTrigger(
+                        isListening = state.isListening,
+                        onClick = { timeModel.onAction(TimeAction.StartVoiceCommand) }
+                    )
+                }
             }
-            Text("Verbose", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
-            Switch(
-                checked = state.isVoiceVerbose,
-                onCheckedChange = { timeModel.onAction(TimeAction.SetVoiceVerbose(it)) },
-            )
-            VoiceCommandTrigger(
-                isListening = state.isListening,
-                onClick = { timeModel.onAction(TimeAction.StartVoiceCommand) }
-            )
+            Spacer(Modifier.height(12.dp))
+            // The Verbose setting on its own line, with its meaning, so nothing crowds the title.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Verbose", style = MaterialTheme.typography.titleMedium)
+                    Text("Speak the answers in full", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(
+                    checked = state.isVoiceVerbose,
+                    onCheckedChange = { timeModel.onAction(TimeAction.SetVoiceVerbose(it)) },
+                )
+            }
         }
     }
 }
@@ -167,12 +190,12 @@ private fun WatchHero(state: TimeState, extra: @Composable () -> Unit = {}) {
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             )
-            Row(
+            // The GBD-200's battery scale is unconfirmed (the watch sends a raw step 0..6): hidden until it is decoded.
+            val steps = "GBD-200" in name
+            if (!steps) Row(
                 modifier = Modifier.padding(top = 20.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                // The GBD-200's battery scale is unconfirmed (the watch sends a raw step 0..6), so show the step, not a percentage.
-                val steps = "GBD-200" in name
                 Text(
                     text = if (steps) "${(state.batteryLevel * 6 + 50) / 100}" else "${state.batteryLevel}",
                     style = MaterialTheme.typography.displayMedium,
@@ -186,7 +209,7 @@ private fun WatchHero(state: TimeState, extra: @Composable () -> Unit = {}) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            androidx.compose.material3.LinearProgressIndicator(
+            if (!steps) androidx.compose.material3.LinearProgressIndicator(
                 progress = { state.batteryLevel / 100f },
                 modifier = Modifier.padding(top = 8.dp).fillMaxWidth(0.85f).height(8.dp),
                 color = if (state.batteryLevel in 1..19) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,

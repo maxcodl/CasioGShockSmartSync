@@ -109,7 +109,9 @@ private const val STORED_ALPHA = 0.55f
 @Composable
 internal fun TimeTitleRow(onOpenWatchList: () -> Unit, onOpenProfile: () -> Unit = {}) {
     Box(modifier = Modifier.fillMaxWidth()) {
-        ScreenTitle(stringResource(id = R.string.time), Modifier.align(Alignment.CenterStart).offset(x = (-17).dp))
+        val hour = java.time.LocalTime.now().hour
+        val greeting = when (hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..21 -> "Good evening"; else -> "Good night" }
+        ScreenTitle(greeting, Modifier.align(Alignment.CenterStart).offset(x = (-17).dp))
         Row(
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
