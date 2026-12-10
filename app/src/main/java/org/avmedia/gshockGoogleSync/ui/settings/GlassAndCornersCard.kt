@@ -146,7 +146,7 @@ fun CornersCard() {
     ) {
         SliderRow("Cards", ThemePrefs.cardCorners, 0f..1.5f, { "%.0f%%".format(it * 100) }) { ThemePrefs.setCorners(context, card = it) }
         SliderRow("Dialogs & fields", ThemePrefs.controlCorners, 0f..1.5f, { "%.0f%%".format(it * 100) }) { ThemePrefs.setCorners(context, control = it) }
-        SliderRow("Buttons", ThemePrefs.buttonCorners, 0f..1f, { "%.0f%%".format(it * 100) }) { ThemePrefs.setCorners(context, button = it) }
+        SliderRow("Buttons", ThemePrefs.buttonCorners, 0f..1.5f, { "%.0f%%".format(it * 100) }) { ThemePrefs.setCorners(context, button = it) }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             org.avmedia.gshockGoogleSync.ui.common.OutlinedButton(onClick = { ThemePrefs.resetCorners(context) }) { Text("Reset corners") }
         }
