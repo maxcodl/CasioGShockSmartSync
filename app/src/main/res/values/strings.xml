@@ -30,7 +30,7 @@
     <string name="today">Today</string>
     <string name="hourly">Hourly</string>
 
-    <string name="watch_alarms">Watch Alarms</string>
+    <string name="watch_alarms">Alarms</string>
     <string name="signal_chime">Signal (chime)</string>
 
     <string name="local_time">Local Time</string>

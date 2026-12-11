@@ -33,23 +33,14 @@ import org.avmedia.gshockGoogleSync.ui.common.pressClickable
 import org.avmedia.gshockGoogleSync.ui.common.touchSpotlight
 import org.avmedia.gshockGoogleSync.ui.profile.ProfilePrefs
 
-/** A big, tight greeting and four soft tiles, each with its icon in a round chip: sync the time or jump to a tab. */
+/** Two quick tiles, each with its icon in a round chip: sync the time (the main action) or open Events. */
 @Composable
 fun HomeHero(onSyncTime: () -> Unit, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.onBackground
-    val who = ProfilePrefs.name.trim().substringBefore(' ').ifBlank { "there" }
-    Column(modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
-        Text(
-            "Hi $who,\nhow is your watch today?",
-            fontSize = 30.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp, color = ink,
-            modifier = Modifier.entrance(0).padding(top = 6.dp, bottom = 18.dp),
-        )
-        val c = MaterialTheme.colorScheme
-        Row(Modifier.fillMaxWidth().entrance(1), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tile("Sync time", Sym.Sync, c.inverseSurface, c.inverseOnSurface, c.inverseOnSurface, c.inverseSurface, Modifier.weight(1f), onSyncTime)
-            // Alarms and Actions are already in the nav bar.
-            Tile("Events", Sym.CalendarMonth, c.surfaceContainerHigh, c.onSurface, c.surface, c.onSurface, Modifier.weight(1f)) { onNavigate(Screens.Events.route) }
-        }
+    val c = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp).entrance(1), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Tile("Sync time", Sym.Sync, c.primary, c.onPrimary, c.onPrimary.copy(alpha = 0.16f), c.onPrimary, Modifier.weight(1f), onSyncTime)
+        // Alarms and Actions are already in the nav bar.
+        Tile("Events", Sym.CalendarMonth, c.surfaceContainerHigh, c.onSurface, c.surfaceContainerHighest, c.primary, Modifier.weight(1f)) { onNavigate(Screens.Events.route) }
     }
 }
 
@@ -57,9 +48,9 @@ fun HomeHero(onSyncTime: () -> Unit, onNavigate: (String) -> Unit, modifier: Mod
 private fun Tile(label: String, icon: ImageVector, container: Color, content: Color, chip: Color, chipIcon: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
-            .height(104.dp)
+            .height(96.dp)
             .magnetic()
-            .clip(RoundedCornerShape(28.dp.card()))
+            .clip(HomeCardShape())
             .background(container)
             .pressClickable(pressedScale = 0.95f, onClick = onClick)
             .touchSpotlight(content),

@@ -100,11 +100,11 @@ fun AlarmItem(
                 Row(verticalAlignment = Alignment.Bottom) {
                     org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
                         parts[0], fontSize = 52.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = timeColor,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Light, color = timeColor,
                     )
                     if (parts.size > 1) androidx.compose.material3.Text(
-                        " " + parts[1], fontSize = 24.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                        " " + parts[1], fontSize = 20.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
                         maxLines = 1, color = timeColor,
                         modifier = Modifier.padding(bottom = 10.dp),
                     )

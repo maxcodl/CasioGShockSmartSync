@@ -104,7 +104,15 @@ fun HealthScreen(
                                 healthViewModel = healthViewModel
                             )
                         } else {
-                            StepsHero(state, Modifier.fillMaxWidth())
+                            // The last 7 days from the history store; today from the live count, which is newer.
+                            val week = if (WatchInfo.hasStepCounter) {
+                                val history: org.avmedia.gshockGoogleSync.ui.health.history.HistoryViewModel = hiltViewModel()
+                                val ui by history.ui.collectAsState()
+                                val days = org.avmedia.gshockGoogleSync.history.HistorySeries.days(ui.days, java.time.LocalDate.now(), 7) { it.steps }
+                                val live = state.stepCounterData.currentDaySteps?.toFloat()
+                                days.dropLast(1) + listOfNotNull(maxOf(days.last() ?: 0f, live ?: 0f).takeIf { days.last() != null || live != null }).ifEmpty { listOf(null) }
+                            } else emptyList()
+                            StepsHero(state, Modifier.fillMaxWidth(), week)
                         }
 
                         // DW-H5600 LifeLog details (nothing is shown for other watches)
@@ -118,6 +126,13 @@ fun HealthScreen(
                             org.avmedia.gshockGoogleSync.ui.common.Sym.Timer, "Fitness tracker",
                             "Workouts, readiness and VO2max", index = 4, onClick = onOpenActivityTracker,
                         )
+                        // Step goal, height and weight (was a button pinned under the nav bar, where it was hidden).
+                        if (WatchInfo.model != WatchInfo.WatchModel.DW_H5600) {
+                            org.avmedia.gshockGoogleSync.ui.common.LinkCard(
+                                org.avmedia.gshockGoogleSync.ui.common.Sym.Tune, stringResource(id = R.string.profile),
+                                "Step goal, height and weight", index = 5, onClick = { showProfileDialog = true },
+                            )
+                        }
 
                         // Week and month charts, calendar and export of what the watch and local tracker stored
                         if (WatchInfo.model == WatchInfo.WatchModel.DW_H5600 || WatchInfo.hasStepCounter) {
@@ -134,20 +149,7 @@ fun HealthScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
-
-                    // Profile button anchored to the bottom of the screen
-                    if (WatchInfo.model != WatchInfo.WatchModel.DW_H5600) {
-                        ButtonsRow(
-                            buttons = listOf(
-                                ButtonData(
-                                    text = stringResource(id = R.string.profile),
-                                    onClick = { showProfileDialog = true }
-                                )
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        org.avmedia.gshockGoogleSync.ui.common.BottomInsetSpacer()
                     }
                 }
 

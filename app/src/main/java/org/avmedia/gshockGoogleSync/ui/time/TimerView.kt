@@ -65,24 +65,27 @@ fun TimerView(
     AppCard(
         modifier = modifier
             .fillMaxWidth()
-            .wrapContentHeight()
+            .wrapContentHeight(),
+        shape = HomeCardShape(),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             org.avmedia.gshockGoogleSync.ui.common.CardHeader(
                 icon = Sym.Timer,
                 title = stringResource(R.string.timer)
             )
-            TimerTimeView(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showTimerDialog = true },
-                timeText = makeLongString(state.timer)
-            )
+            Column(Modifier.fillMaxWidth().clickable { showTimerDialog = true }) {
+                TimerTimeView(timeText = makeLongString(state.timer))
+                androidx.compose.material3.Text(
+                    "Tap the time to change it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             SendTimerButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -116,7 +119,7 @@ fun TimerView(
 @Composable
 fun TimerTimeView(modifier: Modifier = Modifier, timeText: String) {
     org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
-        text = timeText, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+        text = timeText, fontSize = 40.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
         modifier = modifier,
     )
 }
@@ -132,6 +135,7 @@ fun SendTimerButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
+        tonal = true,
     )
 }
 

@@ -53,48 +53,38 @@ fun TimeScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 6.dp),
             ) {
+                // Order: who and which watch, the two main actions, the world clock, then what is set on the watch.
                 TimeTitleRow(onOpenWatchList, onOpenProfile)
-                WorldClockView(Modifier.fillMaxWidth())
 
                 // The stored values are on screen; the watch's come in the background. Until the watch confirmed
                 // them they stay marked (and dimmed): "updating" while it is asked, else their age.
                 val mark = HomeSnapshotStore.mark(state, System.currentTimeMillis())
-                if (mark != null) {
-                    androidx.compose.material3.Text(
-                        text = if (state.updating) stringResource(id = R.string.updating) else mark.replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(start = 16.dp),
-                    )
+                val status = when {
+                    mark == null -> null
+                    state.updating -> stringResource(id = R.string.updating)
+                    else -> mark.replaceFirstChar { it.uppercase() }
                 }
                 val dim = Modifier.alpha(if (state.fromStore) STORED_ALPHA else 1f)
 
-                WatchNameView(modifier = dim.fillMaxWidth())
-                VoiceCommandCard(modifier = dim.fillMaxWidth())
+                WatchNameView(modifier = dim.fillMaxWidth(), status = status, onClick = onOpenProfile)
 
                 HomeHero(
                     onSyncTime = { timeViewModel.onAction(TimeAction.SendTimeToWatch) },
                     onNavigate = onNavigate,
                 )
 
-                LocalTimeView(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 0.dp)
-                )
+                WorldClockView(Modifier.fillMaxWidth())
+
+                HomeSectionTitle("On the watch")
+                LocalTimeView(Modifier.fillMaxWidth())
 
                 WatchFeature(id = "time.timer") {
-                    TimerView(
-                        modifier =
-                            dim
-                                .fillMaxWidth()
-                    )
+                    TimerView(modifier = dim.fillMaxWidth())
                 }
 
-                WatchInfoView(
-                    modifier =
-                        dim
-                            .fillMaxWidth()
-                )
+                WatchInfoView(modifier = dim.fillMaxWidth())
+
+                VoiceCommandCard(modifier = dim.fillMaxWidth())
                 org.avmedia.gshockGoogleSync.ui.common.BottomInsetSpacer()
 
             }
@@ -111,7 +101,19 @@ internal fun TimeTitleRow(onOpenWatchList: () -> Unit, onOpenProfile: () -> Unit
     Box(modifier = Modifier.fillMaxWidth()) {
         val hour = java.time.LocalTime.now().hour
         val greeting = when (hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..21 -> "Good evening"; else -> "Good night" }
-        ScreenTitle(greeting, Modifier.align(Alignment.CenterStart).offset(x = (-17).dp))
+        // The name lives in ProfilePrefs, which is only read when Profile opens: read it here too.
+        org.avmedia.gshockGoogleSync.ui.profile.ProfilePrefs.load(androidx.compose.ui.platform.LocalContext.current)
+        val who = org.avmedia.gshockGoogleSync.ui.profile.ProfilePrefs.name.trim().substringBefore(' ')
+        val today = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM"))
+        // Same size and inset as the other tabs' titles (Health, Alarms...); the date on a second, quieter line.
+        androidx.compose.foundation.layout.Column(Modifier.align(Alignment.CenterStart).padding(start = 18.dp, top = 20.dp, bottom = 12.dp, end = 110.dp)) {
+            androidx.compose.material3.Text(
+                if (who.isBlank()) greeting else "$greeting, $who",
+                style = MaterialTheme.typography.headlineMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            androidx.compose.material3.Text(today, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Row(
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

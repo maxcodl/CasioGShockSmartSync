@@ -51,7 +51,7 @@ fun AlarmArc(modifier: Modifier = Modifier, alarmViewModel: AlarmViewModel = hil
             .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("24H RHYTHM ARC", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = c.onSurfaceVariant)
+            Text("Your day", style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
             if (next != null) {
                 Text(
                     "Next · %d:%02d %s".format(if (next / 60 % 12 == 0) 12 else next / 60 % 12, next % 60, if (next / 60 < 12) "AM" else "PM"),

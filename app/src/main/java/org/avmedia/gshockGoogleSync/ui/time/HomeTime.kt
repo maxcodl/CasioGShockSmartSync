@@ -38,12 +38,17 @@ fun HomeTime(
     val match = Regex("^(.*?)\\s+(\\d{1,2}:\\d{2}.*)$").find(text.trim())
     androidx.compose.foundation.layout.Column(modifier) {
         if (match != null) {
-            androidx.compose.material3.Text(match.groupValues[1], fontSize = 14.sp, color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.6f))
-            androidx.compose.material3.Text(match.groupValues[2], fontSize = 34.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = (-0.5).sp)
+            androidx.compose.material3.Text(cityCase(match.groupValues[1]), fontSize = 14.sp, color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.6f))
+            androidx.compose.material3.Text(match.groupValues[2], fontSize = 34.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Light, letterSpacing = (-0.5).sp)
         } else {
-            androidx.compose.material3.Text(text, fontSize = 20.sp)
+            androidx.compose.material3.Text(cityCase(text), fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         }
     }
+}
+
+/** The watch sends city names in capitals ("DELHI", "NEW YORK"): show them as "Delhi", "New York". Short codes (LA) stay. */
+fun cityCase(s: String): String = s.split(' ').joinToString(" ") { w ->
+    if (w.length > 2 && w.all { it.isLetter() } && w != "AM" && w != "PM") w.lowercase().replaceFirstChar { it.uppercase() } else w
 }
 
 @Preview(showBackground = true)

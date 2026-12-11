@@ -59,34 +59,20 @@ fun LocalTimeView(
 ) {
     val state by timeModel.state.collectAsState()
 
-    AppCard(
-        modifier = modifier,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(36.dp.card()),
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-    ) {
+    // Which time "Sync time" sends. The phone's own time is already the big clock above, so the clock here shows
+    // only for the other kinds (mean, solar, sidereal), which differ from it. "Sync time" above sends it.
+    AppCard(modifier = modifier, shape = HomeCardShape()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            CardHeader(
-                icon = Sym.Schedule,
-                title = stringResource(id = R.string.local_time)
-            )
-            TextClockComposable(
-                modifier = Modifier.align(Alignment.Start),
-                timeOffset = state.timeOffset
-            )
-            TimeZoneTextView(
-                modifier = Modifier.align(Alignment.Start),
-                textSize = 16.sp
-            )
-            SendTimeButton(
-                text = stringResource(id = R.string.send_to_watch),
-                onClick = { timeModel.onAction(TimeAction.SendTimeToWatch) },
-                enabled = !state.isSendingTime
-            )
+            CardHeader(icon = Sym.Schedule, title = "Time sent to the watch")
+            if (state.timeZoneOption != TimeSettingsStorage.TimeZoneOption.SYSTEM) {
+                TextClockComposable(modifier = Modifier.align(Alignment.Start), timeOffset = state.timeOffset)
+            }
+            TimeZoneTextView(modifier = Modifier.align(Alignment.Start), textSize = 16.sp)
         }
     }
 }
@@ -145,7 +131,7 @@ fun TimeZoneTextView(
                 modifier = Modifier
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true)
                     .clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 AppText(

@@ -44,13 +44,12 @@ import org.avmedia.gshockGoogleSync.ui.common.AppCard
 fun HistoryContent(ui: HistoryUi, events: HistoryEvents, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            AppText("History", fontSize = 20.sp, modifier = Modifier.weight(1f))
-            HistoryRange.entries.forEach { r ->
-                val on = r == ui.range
-                TextButton(onClick = { events.onRange(r) }) {
-                    Text(r.label, color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            Text("History", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 12.dp))
+            // Same segmented pill as the 12h/24h switch on the Time tab.
+            org.avmedia.gshockGoogleSync.ui.common.SingleChoice(
+                HistoryRange.entries.map { it.label },
+                HistoryRange.entries.indexOf(ui.range),
+            ) { events.onRange(HistoryRange.entries[it]) }
         }
         val n = ui.range.days
         val grid = MaterialTheme.colorScheme.outlineVariant

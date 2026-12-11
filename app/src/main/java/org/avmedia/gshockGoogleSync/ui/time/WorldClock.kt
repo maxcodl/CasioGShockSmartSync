@@ -127,11 +127,11 @@ fun WorldClockView(modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
     val faint = ink.copy(alpha = 0.3f)
 
-    Column(modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier.padding(horizontal = 6.dp)) {
+        HomeSectionTitle("World clock", inset = 6.dp) {
             // The pencil turns editing on (Add city and remove show); the tick turns it off.
             androidx.compose.material3.IconButton(onClick = { editing = !editing }) {
-                Icon(if (editing) Sym.Check else Sym.Edit, if (editing) "Done" else "Edit", tint = MaterialTheme.colorScheme.primary)
+                Icon(if (editing) Sym.Check else Sym.Edit, if (editing) "Done" else "Edit cities", tint = MaterialTheme.colorScheme.primary)
             }
             SingleChoice(listOf("12h", "24h"), if (is24) 1 else 0) { is24 = it == 1 }
         }
@@ -140,8 +140,9 @@ fun WorldClockView(modifier: Modifier = Modifier) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp).height(DIGIT_ROW * 2), verticalAlignment = Alignment.Top) {
             Column {
                 val tight = Modifier.height(DIGIT_ROW).wrapContentHeight(Alignment.CenterVertically, unbounded = true)
-                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = ink)
-                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern("mm")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Bold, color = ink)
+                // Thin big digits, the hour bright and the minutes in the accent.
+                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Light, color = ink)
+                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern("mm")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Light, color = MaterialTheme.colorScheme.primary)
             }
             Column(Modifier.padding(start = 14.dp).fillMaxHeight()) {
                 // Date level with the hour.
@@ -162,7 +163,7 @@ fun WorldClockView(modifier: Modifier = Modifier) {
             }
         }
 
-        Text(city.name, fontSize = 38.sp, fontWeight = FontWeight.Bold, color = ink, lineHeight = 42.sp, letterSpacing = (-1).sp, modifier = Modifier.padding(top = 14.dp))
+        Text(city.name, fontSize = 34.sp, fontWeight = FontWeight.SemiBold, color = ink, lineHeight = 42.sp, letterSpacing = (-1).sp, modifier = Modifier.padding(top = 14.dp))
         Text(
             city.zone.substringBefore('/', "") + (if ('/' in city.zone) " · " else "") + utcLabel(zdt.offset.totalSeconds),
             fontSize = 14.sp, color = ink.copy(alpha = 0.55f),
@@ -279,7 +280,7 @@ private fun CityCard(city: City, now: Instant, is24: Boolean, selected: Boolean,
             if (removing) Text("✕ Remove", fontSize = 11.sp, color = MaterialTheme.colorScheme.error, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
             else Text(utcLabel(z.offset.totalSeconds), fontSize = 11.sp, color = fg.copy(alpha = 0.55f), maxLines = 1, modifier = Modifier.padding(start = 6.dp))
         }
-        Text(if (day) "Day ☀️" else "Night 🌙", fontSize = 12.sp, color = fg.copy(alpha = 0.6f), modifier = Modifier.padding(top = 22.dp))
+        Text(if (day) "Day" else "Night", fontSize = 12.sp, color = fg.copy(alpha = 0.6f), modifier = Modifier.padding(top = 22.dp))
         AnimatedNumber(
             z.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm:ss" else "hh:mm:ss")),
             fontSize = 26.sp, fontWeight = FontWeight.Medium, color = fg,

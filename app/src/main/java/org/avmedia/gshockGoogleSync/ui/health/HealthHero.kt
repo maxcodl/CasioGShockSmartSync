@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -33,7 +37,7 @@ import org.avmedia.gshockGoogleSync.ui.common.entrance
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun StepsHero(state: HealthState, modifier: Modifier = Modifier) {
+fun StepsHero(state: HealthState, modifier: Modifier = Modifier, week: List<Float?> = emptyList()) {
     val steps = state.stepCounterData.currentDaySteps
     val goal = state.stepGoal.coerceAtLeast(1)
     val target = ((steps ?: 0).toFloat() / goal).coerceIn(0f, 1f)
@@ -55,7 +59,7 @@ fun StepsHero(state: HealthState, modifier: Modifier = Modifier) {
                 Text(
                     steps?.let { "%,d".format(it) } ?: "-",
                     style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Light,
                     color = c.onPrimaryContainer,
                 )
                 LinearWavyProgressIndicator(
@@ -71,6 +75,7 @@ fun StepsHero(state: HealthState, modifier: Modifier = Modifier) {
                 )
             }
         }
+        if (week.size == 7) WeekStreak(week, goal, Modifier.entrance(1))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeroTile("Distance", if (steps == null) "-" else "%.1f km".format(state.distanceKm), "estimate", Modifier.weight(1f).entrance(1))
             HeroTile(
@@ -85,6 +90,56 @@ fun StepsHero(state: HealthState, modifier: Modifier = Modifier) {
                 "today",
                 Modifier.weight(1f).entrance(3),
             )
+        }
+    }
+}
+
+/**
+ * The last seven days as dots, today last: full when the goal was reached, a soft ring for some steps, faint for
+ * no data. Above them the streak of goal days ending today (or yesterday, while today is still going).
+ */
+@Composable
+private fun WeekStreak(week: List<Float?>, goal: Int, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    val hit = week.map { (it ?: 0f) >= goal }
+    val streak = hit.dropLast(if (hit.last()) 0 else 1).reversed().takeWhile { it }.size
+    val today = java.time.LocalDate.now()
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp.card()), color = c.surfaceContainer) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (streak > 0) Row(verticalAlignment = Alignment.Bottom) {
+                Text("$streak", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Light, color = c.primary)
+                Text(
+                    " day streak",
+                    style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+            } else Column {
+                Text("This week", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Reach your goal to start a streak", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                week.forEachIndexed { i, v ->
+                    val day = today.minusDays((6 - i).toLong())
+                    val isToday = i == 6
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            day.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault()),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isToday) c.onSurface else c.onSurfaceVariant,
+                        )
+                        val fill = when {
+                            hit[i] -> c.primary
+                            (v ?: 0f) > 0f -> c.primary.copy(alpha = 0.3f)
+                            else -> c.surfaceContainerHighest
+                        }
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).background(fill)
+                                .then(if (isToday) Modifier.border(2.dp, c.onSurface, androidx.compose.foundation.shape.CircleShape) else Modifier),
+                        )
+                    }
+                }
+            }
         }
     }
 }
