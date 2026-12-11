@@ -266,6 +266,7 @@ class SpiRuntimeTest {
         assertEquals("at least 15 minutes", 15, rt.needs().wakeEveryMinutes)
         val t = 1_000_000_000L
         assertEquals(listOf("timer"), rt.wake(t))
+        until("first wake-up") { p.seen.count { it == WatchEvent.Wake } == 1 } // else the second may merge with it
         assertEquals(emptyList<String>(), rt.wake(t + 10 * 60_000))
         assertEquals(listOf("timer"), rt.wake(t + 15 * 60_000))
         until("two wake-ups") { p.seen.count { it == WatchEvent.Wake } == 2 }

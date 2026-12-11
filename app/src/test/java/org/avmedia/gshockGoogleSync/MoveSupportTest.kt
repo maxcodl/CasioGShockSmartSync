@@ -57,7 +57,7 @@ class MoveSupportTest {
 
         WatchInfo.setNameAndModel("CASIO GBD-200")
         assertTrue(fm.isFeatureSupported("time.step_counter"))
-        assertTrue(fm.isFeatureSupported("actions.hand_reset"))
+        assertFalse(fm.isFeatureSupported("actions.hand_reset")) // all digital, no hands
         assertFalse(hasTideWatch())
         assertTrue(hasWatchNotificationSettings())
 
