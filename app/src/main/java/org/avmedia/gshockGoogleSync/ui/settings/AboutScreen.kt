@@ -22,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import org.avmedia.gshockGoogleSync.log.DeveloperMode
+import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -94,8 +97,23 @@ internal val CREDITS: List<Pair<String, String>> = listOf(
 
 /** Settings > About: the versions, the licences and credits, and the App log (its screen has Share). */
 @Composable
-fun AboutScreen(onBack: () -> Unit, onOpenAppLog: () -> Unit) {
-    AboutContent(BuildConfig.VERSION_NAME, BuildConfig.LIBRARY_VERSION, PluginApi.VERSION, onOpenAppLog, onBack)
+fun AboutScreen(
+    onBack: () -> Unit,
+    onOpenAppLog: () -> Unit,
+    onOpenDeveloperLogs: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val devMode by DeveloperMode.enabled.collectAsState()
+    AboutContent(
+        appVersion = BuildConfig.VERSION_NAME,
+        libraryVersion = BuildConfig.LIBRARY_VERSION,
+        pluginApiVersion = PluginApi.VERSION,
+        onOpenAppLog = onOpenAppLog,
+        onBack = onBack,
+        developerMode = devMode,
+        onDeveloperModeChange = { DeveloperMode.setEnabled(context, it) },
+        onOpenDeveloperLogs = onOpenDeveloperLogs,
+    )
 }
 
 @Composable
@@ -105,6 +123,9 @@ internal fun AboutContent(
     pluginApiVersion: String,
     onOpenAppLog: () -> Unit,
     onBack: () -> Unit = {},
+    developerMode: Boolean = false,
+    onDeveloperModeChange: (Boolean) -> Unit = {},
+    onOpenDeveloperLogs: () -> Unit = {},
 ) {
     AppSubScreen(title = "About", onBack = onBack) {
         Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -112,6 +133,15 @@ internal fun AboutContent(
             ValueRow(title = "Library version", value = libraryVersion)
             ValueRow(title = "Plugin interface", value = pluginApiVersion)
             ValueRow(title = "App log", value = ">", onClick = onOpenAppLog)
+            SwitchRow(
+                title = "Developer mode",
+                subtitle = "Log button presses, TX/RX & delivery status",
+                checked = developerMode,
+                onChange = onDeveloperModeChange,
+            )
+            if (developerMode) {
+                ValueRow(title = "Watch traffic & button logs", value = ">", onClick = onOpenDeveloperLogs)
+            }
             Text(
                 "Licences and credits", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),

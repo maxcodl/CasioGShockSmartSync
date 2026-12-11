@@ -52,6 +52,7 @@ import org.avmedia.gshockGoogleSync.ui.common.RowDivider
 import org.avmedia.gshockGoogleSync.ui.common.ScreenTitle
 import org.avmedia.gshockGoogleSync.ui.common.SectionHeader
 import org.avmedia.gshockGoogleSync.ui.common.SettingsGroup
+import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
 import org.avmedia.gshockGoogleSync.ui.common.Sym
 import org.avmedia.gshockGoogleSync.ui.common.WatchFeature
 import org.avmedia.gshockGoogleSync.ui.common.magnetic
@@ -75,7 +76,10 @@ fun SettingsScreen(
     onOpenWorkouts: () -> Unit = {},
     onOpenTide: () -> Unit = {},
     onOpenMoveControls: () -> Unit = {},
+    onOpenDeveloperLogs: () -> Unit = {},
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val devMode by org.avmedia.gshockGoogleSync.log.DeveloperMode.enabled.collectAsState()
     val settingsViewModel: SettingsViewModel = hiltViewModel()
     val settingsState by settingsViewModel.state.collectAsState()
     val modified by settingsViewModel.isModified.collectAsState()
@@ -239,6 +243,28 @@ fun SettingsScreen(
                         SettingsBottomLinks(onOpenPlugins = onOpenPlugins, onOpenAbout = onOpenAbout)
                     }
 
+                    item(key = "developer_mode", contentType = "links") {
+                        SettingsGroup {
+                            SwitchRow(
+                                icon = Sym.Tune,
+                                title = "Developer mode",
+                                subtitle = "Show watch button presses, TX/RX & status",
+                                checked = devMode,
+                                onChange = { org.avmedia.gshockGoogleSync.log.DeveloperMode.setEnabled(context, it) },
+                            )
+                            if (devMode) {
+                                GroupDivider()
+                                GroupedLinkRow(
+                                    icon = Sym.Sync,
+                                    title = "Watch traffic & button logs",
+                                    subtitle = "Live packets sent/received and delivery status",
+                                    trailing = "Open",
+                                    onClick = onOpenDeveloperLogs,
+                                )
+                            }
+                        }
+                    }
+
                     item(key = "bottom_spacer", contentType = "spacer") {
                         BottomInsetSpacer()
                     }
@@ -342,7 +368,10 @@ fun SettingsList(
     onOpenWorkouts: () -> Unit = {},
     onOpenTide: () -> Unit = {},
     onOpenMoveControls: () -> Unit = {},
+    onOpenDeveloperLogs: () -> Unit = {},
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val devMode by org.avmedia.gshockGoogleSync.log.DeveloperMode.enabled.collectAsState()
     val settingsViewModel: SettingsViewModel = hiltViewModel()
     val settingsState by settingsViewModel.state.collectAsState()
     val healthFamily = isH5600Watch()

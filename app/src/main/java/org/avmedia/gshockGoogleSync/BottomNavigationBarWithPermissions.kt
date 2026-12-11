@@ -297,6 +297,7 @@ fun BottomNavigationBarWithPermissions(
                     onOpenWorkouts = { navController.navigate(Screens.WorkoutSettings.route) },
                     onOpenTide = { navController.navigate(Screens.Tide.route) },
                     onOpenMoveControls = { navController.navigate(Screens.MoveControls.route) },
+                    onOpenDeveloperLogs = { navController.navigate(Screens.DeveloperLogs.route) },
                 )
             }
             composable(Screens.Plugins.route) {
@@ -304,6 +305,13 @@ fun BottomNavigationBarWithPermissions(
             }
             composable(Screens.About.route) {
                 org.avmedia.gshockGoogleSync.ui.settings.AboutScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenAppLog = { navController.navigate(Screens.AppLog.route) },
+                    onOpenDeveloperLogs = { navController.navigate(Screens.DeveloperLogs.route) },
+                )
+            }
+            composable(Screens.DeveloperLogs.route) {
+                org.avmedia.gshockGoogleSync.ui.settings.DeveloperLogScreen(
                     onBack = { navController.popBackStack() },
                     onOpenAppLog = { navController.navigate(Screens.AppLog.route) },
                 )
