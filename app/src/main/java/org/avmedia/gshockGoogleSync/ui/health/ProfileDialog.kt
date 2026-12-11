@@ -255,11 +255,11 @@ fun ProfileDialog(
     }
 }
 
-private fun cmText(cm: Int, imperial: Boolean) = (if (imperial) (cm / 2.54f).roundToInt() else cm).toString()
+internal fun cmText(cm: Int, imperial: Boolean) = (if (imperial) (cm / 2.54f).roundToInt() else cm).toString()
 
-private fun kgText(kg: Int, imperial: Boolean) = (if (imperial) (kg * 2.20462f).roundToInt() else kg).toString()
+internal fun kgText(kg: Int, imperial: Boolean) = (if (imperial) (kg * 2.20462f).roundToInt() else kg).toString()
 
-private fun isImperialLocale(): Boolean {
+internal fun isImperialLocale(): Boolean {
     val country = Locale.getDefault().country.uppercase(Locale.US)
     return country in setOf("US", "LR", "MM", "CA")
 }
