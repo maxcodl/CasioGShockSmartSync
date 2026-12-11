@@ -180,26 +180,46 @@ private fun MoveActivityLogsCard(
     org.avmedia.gshockGoogleSync.ui.common.AppCard(modifier = modifier) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Activity & GPS logs", style = MaterialTheme.typography.titleMedium)
+                Text("Activity logs", style = MaterialTheme.typography.titleMedium)
                 androidx.compose.material3.FilledTonalButton(onClick = onSync, enabled = !loading) {
-                    Text(if (loading) "Syncing..." else "Sync logs")
+                    Text(if (loading) "Reading..." else "Read logs")
                 }
+            }
+            val error = if (loading) null else org.avmedia.gshockapi.io.MoveActivityLogIO.lastError
+            if (error != null) {
+                Text(
+                    "Stopped: $error.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             if (logs.isEmpty()) {
                 Text(
-                    if (loading) "Reading activity headers from watch..." else "No pending activity logs loaded yet.",
+                    if (loading) "Reading the logs from the watch..." else "No new logs read yet.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
+                val format = java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm")
                 logs.forEach { rec ->
-                    val timeLabel = rec.startUtc?.toString()?.replace('T', ' ') ?: "Slot ${rec.slot + 1}"
-                    val gpsTag = if (rec.hasGps) " • GPS ${rec.gpsBytes.size} B" else ""
+                    // The watch stores the start in UTC; shown in the phone's time zone.
+                    val timeLabel =
+                        rec.startUtc
+                            ?.atZone(java.time.ZoneOffset.UTC)
+                            ?.withZoneSameInstant(java.time.ZoneId.systemDefault())
+                            ?.format(format)
+                            ?: "Log ${rec.slot + 1}"
+                    val lapTag = if (rec.lapBytes.isNotEmpty()) ", laps ${rec.lapBytes.size} B" else ""
                     Text(
-                        "$timeLabel — ${rec.activityBytes.size} B$gpsTag",
+                        "$timeLabel: data ${rec.activityBytes.size} B$lapTag",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                Text(
+                    "Read only. The logs stay new on the watch.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
