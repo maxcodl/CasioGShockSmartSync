@@ -68,9 +68,11 @@ class WatchFeatureManager @Inject constructor(
         "actions.configurable" to { WatchInfo.hasScratchpad },
         "settings.watch_settings" to { WatchInfo.hasWatchSettings },
         "watch.tide" to { WatchInfo.hasTide },
+        // The GBD-200 is all digital: no hands to reset.
         "actions.hand_reset" to {
-            WatchInfo.protocol is org.avmedia.gshockapi.protocols.MoveProtocol ||
-                WatchInfo.protocol is org.avmedia.gshockapi.protocols.H5600Protocol
+            !WatchInfo.name.contains("GBD-200") &&
+                (WatchInfo.protocol is org.avmedia.gshockapi.protocols.MoveProtocol ||
+                    WatchInfo.protocol is org.avmedia.gshockapi.protocols.H5600Protocol)
         },
     )
 
