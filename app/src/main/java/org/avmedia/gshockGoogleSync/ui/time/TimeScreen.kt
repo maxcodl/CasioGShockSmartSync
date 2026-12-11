@@ -108,8 +108,9 @@ internal fun TimeTitleRow(onOpenWatchList: () -> Unit, onOpenProfile: () -> Unit
         // Same size and inset as the other tabs' titles (Health, Alarms...); the date on a second, quieter line.
         androidx.compose.foundation.layout.Column(Modifier.align(Alignment.CenterStart).padding(start = 18.dp, top = 20.dp, bottom = 12.dp, end = 110.dp)) {
             androidx.compose.material3.Text(
-                if (who.isBlank()) greeting else "$greeting, $who",
-                style = MaterialTheme.typography.headlineMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1,
+                // The name on its own line, so a long greeting never cuts it off.
+                if (who.isBlank()) greeting else "$greeting,\n$who",
+                style = MaterialTheme.typography.headlineMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             androidx.compose.material3.Text(today, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
