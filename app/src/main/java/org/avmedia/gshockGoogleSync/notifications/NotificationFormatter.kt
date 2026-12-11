@@ -69,11 +69,16 @@ object NotificationFormatter {
             style.layout == WatchLineLayout.APP_SENDER_PREVIEW -> truncateUtf8("[$app] $sender", 32) to preview
             else -> app to title
         }
+        // The opened view stacks app, title, subtitle and message. Avoid repeating a line there:
+        // - when the app line already shows the app name ([app] sender), drop the subtitle app-name slot;
+        // - when the preview (title) already shows the whole message, drop the message slot.
+        val appInLine = style.layout == WatchLineLayout.APP_SENDER_PREVIEW
+        val previewShowsAll = twoLine && text.toByteArray(Charsets.UTF_8).size <= style.previewBytes
         return AppNotification(
             title = second,
-            text = text,
-            // Two-line watches: the app name goes in the subtitle slot so it is not lost.
-            shortText = if (twoLine) truncateUtf8(app, 32) else clean(raw.shortText, style),
+            text = if (previewShowsAll) "" else text,
+            // Two-line watches: the app name goes in the subtitle slot so it is not lost, unless the app line already has it.
+            shortText = if (twoLine) (if (appInLine) "" else truncateUtf8(app, 32)) else clean(raw.shortText, style),
             app = code?.let { "Code $it" } ?: first,
             type = type,
             timestamp = org.avmedia.gshockapi.NotificationIds.timestamp(

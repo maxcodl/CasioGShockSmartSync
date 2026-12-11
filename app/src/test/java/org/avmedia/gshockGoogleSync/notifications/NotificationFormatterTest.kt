@@ -35,10 +35,16 @@ class NotificationFormatterTest {
     @Test
     fun layoutsFillTheTwoLines() {
         val s = NotificationStyle()
-        NotificationFormatter.format(info(), s, isMove = true).let { assertEquals("Alex", it.app); assertEquals("See you at seven t..", it.title) }
+        NotificationFormatter.format(info(), s.copy(previewBytes = 20), isMove = true).let { assertEquals("Alex", it.app); assertEquals("See you at seven t..", it.title) }
         NotificationFormatter.format(info(), s.copy(layout = WatchLineLayout.APP_SENDER_PREVIEW), true).let { assertEquals("[WhatsApp] Alex", it.app) }
         NotificationFormatter.format(info(), s.copy(layout = WatchLineLayout.APP_TITLE), true).let { assertEquals("WhatsApp", it.app); assertEquals("Alex", it.title) }
-        NotificationFormatter.format(info(), s.copy(previewBytes = 40), true).let { assertEquals("See you at seven tonight", it.title) }
+        NotificationFormatter.format(info(), s, true).let { assertEquals("See you at seven tonight", it.title) }
+        // When the preview already shows the whole message, the message slot is left empty so the opened view does not repeat it.
+        NotificationFormatter.format(info(text = "Hi"), s, true).let { assertEquals("Hi", it.title); assertEquals("", it.text) }
+        NotificationFormatter.format(info(), s.copy(previewBytes = 20), true).let { assertEquals("See you at seven tonight", it.text) }
+        // The "[app] sender" layout already names the app, so the subtitle app-name slot is left empty.
+        assertEquals("", NotificationFormatter.format(info(), s.copy(layout = WatchLineLayout.APP_SENDER_PREVIEW), true).shortText)
+        assertEquals("WhatsApp", NotificationFormatter.format(info(), s.copy(previewBytes = 20), true).shortText)
     }
 
     @Test
@@ -112,6 +118,6 @@ class NotificationFormatterTest {
         )
         assertEquals(s, NotificationStyleStore.decode(NotificationStyleStore.encode(s)))
         assertEquals(NotificationStyle(), NotificationStyleStore.decode("not json"))
-        assertEquals(NotificationStyle.MAX_PREVIEW, NotificationStyleStore.decode("{\"previewBytes\":99,\"layout\":\"NOPE\"}").previewBytes)
+        assertEquals(NotificationStyle.MAX_PREVIEW, NotificationStyleStore.decode("{\"previewBytes\":999,\"layout\":\"NOPE\"}").previewBytes)
     }
 }

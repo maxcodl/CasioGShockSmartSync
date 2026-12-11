@@ -33,7 +33,7 @@ data class ReplaceRule(val find: String, val replace: String)
 /** Everything the person can change about how phone notifications look on the watch and which ones are sent. */
 data class NotificationStyle(
     val layout: WatchLineLayout = WatchLineLayout.SENDER_PREVIEW,
-    val previewBytes: Int = 20,
+    val previewBytes: Int = 120,
     val emoji: EmojiMode = EmojiMode.SMILEYS,
     val transliterate: Boolean = false,
     val replaceRules: List<ReplaceRule> = emptyList(),
@@ -51,7 +51,7 @@ data class NotificationStyle(
 ) {
     companion object {
         const val MIN_PREVIEW = 16
-        const val MAX_PREVIEW = 40
+        const val MAX_PREVIEW = 200
 
         /** Summary lines that only say something happened; the real messages come on their own. */
         val DEFAULT_SKIP = listOf("Checking for new messages", "new messages", "messages from", "Syncing")
