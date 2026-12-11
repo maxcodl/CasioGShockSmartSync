@@ -140,9 +140,9 @@ fun WorldClockView(modifier: Modifier = Modifier) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp).height(DIGIT_ROW * 2), verticalAlignment = Alignment.Top) {
             Column {
                 val tight = Modifier.height(DIGIT_ROW).wrapContentHeight(Alignment.CenterVertically, unbounded = true)
-                // Thin big digits, the hour bright and the minutes in the accent.
-                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Light, color = ink)
-                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern("mm")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Light, color = MaterialTheme.colorScheme.primary)
+                // Thick big digits, the hour bright and the minutes in the accent.
+                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Black, color = ink)
+                AnimatedNumber(zdt.format(DateTimeFormatter.ofPattern("mm")), tight, style = BIG, fontSize = 128.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
             }
             Column(Modifier.padding(start = 14.dp).fillMaxHeight()) {
                 // Date level with the hour.
