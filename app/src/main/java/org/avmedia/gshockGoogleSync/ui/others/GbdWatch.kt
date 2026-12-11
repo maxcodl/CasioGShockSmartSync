@@ -135,6 +135,11 @@ private val LCD_BG = Color(0xFF141517)
 private val LCD_FG = Color(0xFFE0E0E5)
 private val LCD_DIM = Color(0xFF2A2D2B)
 private val LCD_INK_DIM = Color(0xFFC2C2C7)
+private val LCD_ICON = Color(0xFFC6C6CC)
+
+// The printed names on the case
+private val BRAND_DIM = Color(0xFF9DA1A8)
+private val BRAND_LIGHT = Color(0xFFC8CCD4)
 
 /** The outlines of the drawing, in a 320 x 480 space. */
 private class WatchPaths {
@@ -151,18 +156,26 @@ private class WatchPaths {
     val chin = p("M100 315 H220 Q230 315 235 325 L253 379 Q256 391 244 393 H76 Q64 391 67 379 L85 325 Q90 315 100 315 Z")
     val lightPocket = p("M114 351 H206 L216 377 Q218 383 210 383 H110 Q102 383 104 377 Z")
     val bluetooth = p("M103.5 173.5 L108.5 178.5 L106 181 V171 L108.5 173.5 L103.5 178.5")
-    val timeDigits = p(
-        "M98 259 H104 V265 H100.5 V269 H98 Z M100.5 261 V263 H102 V261 Z " +
-            "M112 253 H116 V275 H112 V257 H109.5 V254.5 Z " +
-            "M123 253 H134 Q136 253 136 255 V273 Q136 275 134 275 H123 Q121 275 121 273 V255 Q121 253 123 253 Z M125 257 V271 H132 V257 Z " +
-            "M148 253 H162 V257 H152 V262 H160 Q162 262 162 264 V273 Q162 275 160 275 H148 V271 H158 V266 H148 Z " +
-            "M168 253 H179 Q181 253 181 255 V262 Q181 263.5 179.5 264 Q181 264.5 181 266 V273 Q181 275 179 275 H168 Q166 275 166 273 V266 Q166 264.5 167.5 264 Q166 263.5 166 262 V255 Q166 253 168 253 Z M170 256.5 V262 H177 V256.5 Z M170 266 V271.5 H177 V266 Z"
+
+    // The time screen's footer marks: alarm, mute and VIB
+    val alarmDome = p("M126 282.5 H129 L131 284.5 V287.5 L129 289.5 H126 Z")
+    val alarmWaves = p("M132.5 283 L134 284.5 V287.5 L132.5 289 M135.5 283 L137 284.5 V287.5 L135.5 289")
+    val alarmWaveOuter = p("M138.5 283 L140 284.5 V287.5 L138.5 289")
+    val muteHead = p("M148 287.5 H151.5 V289.5 H148 Z")
+    val muteStem = p("M151 288 V282.5 H152.5 L155 285 V286.5 M149 282.5 L154.5 290")
+    val vibZigzags = p(
+        "M163 282.2 L164.5 281 L166 282.2 L167.5 281 L169 282.2 L170.5 281 L172 282.2 L173.5 281 L175 282.2 L176.5 281 L178 282.2 " +
+            "M163 290.8 L164.5 289.6 L166 290.8 L167.5 289.6 L169 290.8 L170.5 289.6 L172 290.8 L173.5 289.6 L175 290.8 L176.5 289.6 L178 290.8"
     )
+    val vibLetters = p("M163.5 283.8 L165.5 288.2 L167.5 283.8 M170.5 283.8 V288.2 M173.5 283.8 H177 V285.8 H173.5 M173.5 285.8 H177.5 V288.2 H173.5 V283.8")
+
+    // The dual time screen's mute note
+    val dualNote = p("M146.5 289 V283.5 L149.5 285 M142.5 284 L149.8 290.2")
 }
 
 /**
- * The CASIO GBD-200 drawn as a vector (320 x 480 units): strap, case, octagonal bezel, crystal and the screen with its Bluetooth
- * icon, message pill, MONTHLY tag, six bars and time. The four side buttons sink and glow when pressed, and the pairing demo
+ * The CASIO GBD-200 drawn as a vector (320 x 480 units): strap, case, octagonal bezel with G-SHOCK / CASIO / WR20BAR /
+ * PROTECTION lettering, crystal and the live screen. The four side buttons sink and glow when pressed, and the pairing demo
  * changes the screen. Only the press highlight follows the Material 3 theme.
  *
  * @param clock seconds into the script's loop from [rememberWatchClock]; null shows the first frame.
@@ -176,10 +189,9 @@ fun GbdWatch(
     screen: GbdScreen? = null,
 ) {
     val measurer = rememberTextMeasurer()
-    // The live time for the watch's own screens, ticking each second; only while one is shown.
-    val now by androidx.compose.runtime.produceState(java.time.LocalDateTime.now(), screen != null) {
-        value = java.time.LocalDateTime.now()
-        while (screen != null) {
+    // The live time on the watch screen, ticking each second.
+    val now by androidx.compose.runtime.produceState(java.time.LocalDateTime.now()) {
+        while (true) {
             kotlinx.coroutines.delay(1000L - System.currentTimeMillis() % 1000L)
             value = java.time.LocalDateTime.now()
         }
@@ -217,7 +229,7 @@ fun GbdWatch(
             }
             if (screen != null) svgScreen(measurer, paths, if (connected) LCD_FG else LCD_DIM, screen, now) else
             when (scene.screen) {
-                Screen.TIME -> timeScreen(measurer, paths, bt)
+                Screen.TIME -> svgScreen(measurer, paths, bt, GbdScreen.TIME, now)
                 Screen.MENU -> menuScreen(measurer, paths, bt, scene.row, now)
                 Screen.PAIR -> {
                     bluetooth(160f, 214f, 7f, if (scene.btBlink && !blinkOn) LCD_DIM else LCD_FG)
@@ -234,6 +246,12 @@ fun GbdWatch(
             drawPath(paths.chin, CHIN)
             drawPath(paths.lightPocket, STRAP_CAP)
             drawRoundRect(LIGHT_BUTTON, Offset(132f, 365f), Size(56f, 6f), CornerRadius(3f))
+
+            // The printed names: wide, squat letters on the bezel, crystal and chin
+            brand(measurer, "G-SHOCK", 117f, 14f, BRAND_DIM, 1.35f, 0.82f, 0.8f)
+            brand(measurer, "CASIO", 155f, 9.5f, BRAND_LIGHT, 1.3f, 0.85f, 1.1f)
+            brand(measurer, "WR20BAR", 308f, 8.5f, BRAND_LIGHT, 1.28f, 0.85f, 0.6f)
+            brand(measurer, "PROTECTION", 336f, 10.5f, BRAND_DIM, 1.3f, 0.82f, 0.6f)
         }
     }
 }
@@ -264,55 +282,6 @@ private fun DrawScope.drawButtons(s: Scene, accent: Color) {
         val h = 50f * s.hold
         if (h > 0f) drawRoundRect(accent, Offset(track.x, 178f - h), Size(5f, h), CornerRadius(3f))
     }
-}
-
-private fun DrawScope.timeScreen(m: TextMeasurer, p: WatchPaths, bt: Color) {
-    // Top row: Bluetooth, the message pill with its tail, the MONTHLY tag
-    drawPath(p.bluetooth, bt, style = Stroke(width = 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawRoundRect(LCD_FG, Offset(114f, 171f), Size(15f, 8.5f), CornerRadius(1.5f))
-    drawPath(Path().apply { moveTo(116f, 179.5f); lineTo(119.5f, 179.5f); lineTo(116f, 182.5f); close() }, LCD_FG)
-    text(m, "10", 121.5f, 175.3f, 7f, LCD_BG)
-    drawRoundRect(LCD_FG, Offset(167f, 170f), Size(48f, 10.5f), CornerRadius(2f))
-    text(m, "MONTHLY", 191f, 175.3f, 7.5f, LCD_BG)
-    // The month's distance
-    text(m, "89.76", 160f, 189f, 12f, LCD_FG)
-    text(m, "km", 200f, 191f, 8.5f, LCD_FG)
-    // The 0..100 % axis with ticks, and six bars whose tops are dithered
-    text(m, "100", 95f, 202f, 6.5f, LCD_INK_DIM)
-    text(m, "0%", 98f, 229f, 6.5f, LCD_INK_DIM)
-    for (i in 0 until 6) {
-        val y = 203f + i * 5.5f
-        drawLine(LCD_INK_DIM, Offset(108f, y), Offset(111f, y), strokeWidth = 1.1f)
-        drawLine(LCD_INK_DIM, Offset(214f, y), Offset(218f, y), strokeWidth = 1.1f)
-    }
-    val dither = floatArrayOf(6f, 8f, 6f, 5f, 6f, 4f)
-    for (i in 0 until 6) {
-        val x = 115f + i * 16.5f
-        drawRect(LCD_FG, Offset(x, 202f), Size(12.5f, 29f))
-        // A checkerboard of 1-unit cells over the top of the bar
-        var yy = 0
-        while (yy < dither[i]) {
-            var xx = if (yy % 2 == 0) 0 else 1
-            while (xx < 12) { drawRect(LCD_BG, Offset(x + xx, 202f + yy), Size(1f, 1f)); xx += 2 }
-            yy++
-        }
-        text(m, (i + 1).toString(), x + 6f, 238.5f, 7.5f, LCD_INK_DIM)
-    }
-    drawLine(LCD_INK_DIM, Offset(94f, 246f), Offset(195f, 246f), strokeWidth = 1f)
-    drawRect(LCD_FG, Offset(197f, 244.5f), Size(13f, 2.8f))
-    drawLine(LCD_INK_DIM, Offset(212f, 246f), Offset(225f, 246f), strokeWidth = 1f)
-    // The time (the picture's 10:58), then today's date
-    drawPath(p.timeDigits, LCD_FG)
-    drawRect(LCD_FG, Offset(140.5f, 258.5f), Size(3.5f, 3.5f))
-    drawRect(LCD_FG, Offset(140.5f, 267f), Size(3.5f, 3.5f))
-    val date = java.time.LocalDate.now()
-    text(m, "${date.monthValue}/${date.dayOfMonth}", 206f, 258.5f, 10.5f, LCD_FG)
-    text(m, date.dayOfWeek.name.take(3), 206f, 271.5f, 10.5f, LCD_FG)
-    // The bottom row of mode marks
-    text(m, "SNZ", 127f, 286f, 7.5f, LCD_INK_DIM)
-    text(m, "D)))", 150f, 286f, 7.5f, LCD_INK_DIM)
-    text(m, "VIB", 183f, 286f, 7.5f, LCD_INK_DIM)
-    text(m, "LT", 200f, 286f, 7.5f, LCD_INK_DIM)
 }
 
 /**
@@ -351,15 +320,18 @@ private enum class Anchor { START, CENTER, END }
 /** Text placed by its baseline, as the artwork does. */
 private fun DrawScope.textB(
     m: TextMeasurer, s: String, x: Float, baseline: Float, size: Float, color: Color,
-    anchor: Anchor = Anchor.CENTER, sans: Boolean = false, spacing: Float = 0f,
+    anchor: Anchor = Anchor.CENTER, sans: Boolean = false, spacing: Float = 0f, heavy: Boolean = false,
 ) {
     val style = TextStyle(
-        color = color, fontSize = size.toSp(), fontFamily = if (sans) FontFamily.SansSerif else FontFamily.Monospace,
-        fontWeight = FontWeight.Bold, letterSpacing = spacing.toSp(),
+        color = color, fontSize = size.toSp(), fontFamily = if (sans || heavy) FontFamily.SansSerif else FontFamily.Monospace,
+        fontWeight = if (heavy) FontWeight.Black else FontWeight.Bold, letterSpacing = spacing.toSp(),
     )
     val l = m.measure(s, style)
     val left = when (anchor) { Anchor.START -> x; Anchor.CENTER -> x - l.size.width / 2f; Anchor.END -> x - l.size.width }
-    drawText(l, topLeft = Offset(left, baseline - l.firstBaseline))
+    val at = Offset(left, baseline - l.firstBaseline)
+    drawText(l, topLeft = at)
+    // The watch's clock digits are thick and blocky: an outline pass fattens the strokes beyond the font's heaviest weight.
+    if (heavy) drawText(l, topLeft = at, drawStyle = Stroke(width = size * 0.07f, join = StrokeJoin.Miter))
 }
 
 /** A small and a large run centred together, like "P 8:16". */
@@ -396,20 +368,35 @@ private fun DrawScope.tag(m: TextMeasurer, label: String, x: Float, w: Float) {
 private fun DrawScope.rule(y: Float, x1: Float = 94f, x2: Float = 226f) =
     drawLine(LCD_INK_DIM, Offset(x1, y), Offset(x2, y), strokeWidth = 1f)
 
-/** The small VIB mark with its two waves. */
-private fun DrawScope.vibMark(m: TextMeasurer, y: Float) {
-    textB(m, "VIB", 160f, y, 7.5f, LCD_INK_DIM, Anchor.START, sans = true)
-    val wave = PathParser().parsePathString("M160 ${y - 8} Q162 ${y - 9.5f} 164 ${y - 8} T168 ${y - 8} T172 ${y - 8}").toPath()
-    drawPath(wave, LCD_INK_DIM, style = Stroke(0.7f))
-    val wave2 = PathParser().parsePathString("M160 ${y + 1} Q162 ${y - 0.5f} 164 ${y + 1} T168 ${y + 1} T172 ${y + 1}").toPath()
-    drawPath(wave2, LCD_INK_DIM, style = Stroke(0.7f))
+/** The time screen's footer: alarm on, mute, and VIB between two zigzags. */
+private fun DrawScope.timeFooter(p: WatchPaths) {
+    val square = { w: Float -> Stroke(w, cap = StrokeCap.Square, join = StrokeJoin.Miter) }
+    drawPath(p.alarmDome, LCD_ICON)
+    drawPath(p.alarmWaves, LCD_ICON, style = square(1.3f))
+    drawPath(p.alarmWaveOuter, LCD_ICON, style = square(1.1f))
+    drawPath(p.muteHead, LCD_ICON)
+    drawPath(p.muteStem, LCD_ICON, style = square(1.1f))
+    drawPath(p.vibZigzags, LCD_ICON, style = square(0.9f))
+    drawPath(p.vibLetters, LCD_ICON, style = square(1.1f))
+}
+
+/** Printed case text, centred on x 160, stretched wide and squat around its baseline like the real lettering. */
+private fun DrawScope.brand(m: TextMeasurer, s: String, baseline: Float, size: Float, color: Color, sx: Float, sy: Float, spacing: Float) {
+    withTransform({ scale(sx, sy, pivot = Offset(160f, baseline)) }) {
+        val style = TextStyle(
+            color = color, fontSize = size.toSp(), fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Black,
+            letterSpacing = spacing.toSp(),
+        )
+        val l = m.measure(s, style)
+        drawText(l, topLeft = Offset(160f - l.size.width / 2f, baseline - l.firstBaseline))
+    }
 }
 
 /** The bottom row of the counter screens: the time at the left, the date and day at the right. */
 private fun DrawScope.counterFooter(m: TextMeasurer, now: java.time.LocalDateTime) {
     rule(246f, x2 = 225f)
     textB(m, ampm(now), 98f, 264f, 9f, LCD_INK, Anchor.START, sans = true)
-    textB(m, hm(now), 146f, 274f, 25f, LCD_INK)
+    textB(m, hm(now), 146f, 274f, 25f, LCD_INK, heavy = true)
     textB(m, md(now), 204f, 262f, 10f, LCD_INK)
     textB(m, dow(now), 204f, 274f, 10f, LCD_INK, sans = true)
     textB(m, "VIB", 160f, 289f, 7.5f, LCD_INK_DIM, sans = true)
@@ -450,14 +437,13 @@ private fun DrawScope.svgScreen(m: TextMeasurer, p: WatchPaths, bt: Color, scree
     when (screen) {
         GbdScreen.TIME -> {
             header(m, p, bt)
-            textB(m, md(now), 214f, 182f, 14f, LCD_INK, Anchor.END)
-            rule(190f)
-            textB(m, ampm(now), 98f, 213f, 10f, LCD_INK, Anchor.START, sans = true)
-            textB(m, hm(now), 154f, 236f, 36f, LCD_INK)
-            textB(m, "%02d".format(now.second), 206f, 236f, 17f, LCD_INK)
-            rule(248f)
-            textB(m, dow(now), 160f, 269f, 16f, LCD_INK, sans = true, spacing = 1.5f)
-            vibMark(m, 289f)
+            textB(m, md(now), 215f, 183f, 14f, LCD_INK, Anchor.END)
+            rule(191f)
+            textB(m, hm(now), 160f, 236f, 43f, LCD_INK, spacing = -2f, heavy = true)
+            rule(246f)
+            textB(m, dow(now), 100f, 270f, 17f, LCD_INK, Anchor.START, sans = true, spacing = 1f)
+            textB(m, "%02d".format(now.second), 216f, 271f, 22f, LCD_INK, Anchor.END, heavy = true)
+            timeFooter(p)
         }
         GbdScreen.DUAL_TIME -> {
             header(m, p, bt)
@@ -465,15 +451,17 @@ private fun DrawScope.svgScreen(m: TextMeasurer, p: WatchPaths, bt: Color, scree
             // The second zone is UTC: a fixed, honest reference.
             val utc = now.atZone(java.time.ZoneId.systemDefault()).withZoneSameInstant(java.time.ZoneOffset.UTC).toLocalDateTime()
             textB(m, ampm(utc), 98f, 200f, 9f, LCD_INK, Anchor.START, sans = true)
-            textB(m, hm(utc), 142f, 218f, 25f, LCD_INK)
+            textB(m, hm(utc), 142f, 218f, 25f, LCD_INK, heavy = true)
             textB(m, md(utc), 200f, 204f, 10f, LCD_INK)
             textB(m, dow(utc), 200f, 217f, 10f, LCD_INK, sans = true)
             rule(227f)
             textB(m, ampm(now), 98f, 246f, 9f, LCD_INK, Anchor.START, sans = true)
-            textB(m, hm(now), 148f, 266f, 28f, LCD_INK)
+            textB(m, hm(now), 148f, 266f, 28f, LCD_INK, heavy = true)
             textB(m, "%02d".format(now.second), 196f, 266f, 14f, LCD_INK)
             textB(m, "${md(now)} ${dow(now)}", 160f, 279f, 9.5f, LCD_INK_DIM)
-            textB(m, "VIB", 160f, 290f, 7.5f, LCD_INK_DIM, Anchor.START, sans = true)
+            rotate(-20f, Offset(145f, 289.5f)) { drawOval(LCD_ICON, Offset(143.3f, 288.3f), Size(3.4f, 2.4f)) }
+            drawPath(p.dualNote, LCD_ICON, style = Stroke(0.95f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            textB(m, "VIB", 160f, 290f, 7.5f, LCD_ICON, Anchor.START, sans = true)
         }
         GbdScreen.DAILY_STEPS -> {
             header(m, p, bt)
