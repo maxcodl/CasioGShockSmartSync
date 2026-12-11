@@ -49,7 +49,8 @@ object NotificationFormatter {
 
     fun format(raw: NotificationInfo, style: NotificationStyle, isMove: Boolean): AppNotification {
         val override = style.overrides.firstOrNull { it.app.equals(raw.packageName, true) || it.app.equals(raw.appName, true) }
-        val app = override?.tag?.takeIf { it.isNotBlank() } ?: raw.appName
+        val app = override?.tag?.takeIf { it.isNotBlank() }
+            ?: if (style.shortAppNames) ShortAppNames.of(raw.packageName, raw.appName) else raw.appName
         // A ringing call keeps its icon: the watch rings only for that one.
         val type = if (raw.type == NotificationType.PHONE_CALL_URGENT) raw.type else override?.icon?.type ?: raw.type
         val title = clean(raw.title, style)
@@ -61,6 +62,7 @@ object NotificationFormatter {
         val sender = title.ifBlank { app }
         val preview = truncateUtf8(text.replace('\n', ' '), style.previewBytes)
         val (first, second) = when {
+            isCall -> callLabel(app, raw.text) to sender
             !twoLine -> app to title
             style.layout == WatchLineLayout.SENDER_PREVIEW -> sender to preview
             style.layout == WatchLineLayout.APP_SENDER_PREVIEW -> truncateUtf8("[$app] $sender", 32) to preview
@@ -77,6 +79,17 @@ object NotificationFormatter {
                 java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(raw.timestamp), java.time.ZoneId.systemDefault())
             ),
         )
+    }
+
+    /**
+     * The app line of a call: the app and the kind of call, read from the phone's text ("Incoming video call",
+     * "Missed voice call"), e.g. "WhatsApp video call" or "Phone missed call".
+     */
+    internal fun callLabel(app: String, text: String): String {
+        val missed = text.contains("missed", ignoreCase = true)
+        val video = text.contains("video", ignoreCase = true)
+        val kind = (if (missed) "missed " else "") + (if (video) "video call" else "call")
+        return truncateUtf8("$app $kind", 32)
     }
 
     private val ASCII_MAP = mapOf(

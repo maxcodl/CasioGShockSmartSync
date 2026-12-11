@@ -20,6 +20,19 @@ class NotificationFormatterTest {
     private val noon = LocalTime.of(12, 0)
 
     @Test
+    fun shortAppNames() {
+        assertEquals("WA", ShortAppNames.of("com.whatsapp", "WhatsApp"))
+        assertEquals("GM", ShortAppNames.of("x.y", "Google Maps"))
+        assertEquals("Bank", ShortAppNames.of("x.y", "Banking!"))
+        val s = NotificationStyle(layout = WatchLineLayout.APP_SENDER_PREVIEW, shortAppNames = true)
+        assertEquals("[WA] Alex", NotificationFormatter.format(info(), s, true).app)
+        // An app's own "Show as" wins over the short name.
+        val own = s.copy(overrides = listOf(AppOverride("WhatsApp", tag = "W")))
+        assertEquals("[W] Alex", NotificationFormatter.format(info(), own, true).app)
+        assertTrue(NotificationStyleStore.decode(NotificationStyleStore.encode(s)).shortAppNames)
+    }
+
+    @Test
     fun layoutsFillTheTwoLines() {
         val s = NotificationStyle()
         NotificationFormatter.format(info(), s, isMove = true).let { assertEquals("Alex", it.app); assertEquals("See you at seven t..", it.title) }
@@ -30,7 +43,12 @@ class NotificationFormatterTest {
 
     @Test
     fun callsAndOtherWatchesKeepAppAndTitle() {
-        NotificationFormatter.format(info(type = NotificationType.PHONE_CALL), NotificationStyle(), true).let { assertEquals("WhatsApp", it.app) }
+        NotificationFormatter.format(info(type = NotificationType.PHONE_CALL), NotificationStyle(), true).let { assertEquals("WhatsApp call", it.app); assertEquals("Alex", it.title) }
+        val video = info(text = "Incoming video call", type = NotificationType.PHONE_CALL_URGENT)
+        assertEquals("WhatsApp video call", NotificationFormatter.format(video, NotificationStyle(), true).app)
+        val missed = info(text = "Missed voice call", type = NotificationType.PHONE_CALL)
+        assertEquals("WhatsApp missed call", NotificationFormatter.format(missed, NotificationStyle(), true).app)
+        assertEquals("Phone missed video call", NotificationFormatter.callLabel("Phone", "Missed video call"))
         NotificationFormatter.format(info(), NotificationStyle(), false).let { assertEquals("WhatsApp", it.app); assertEquals("Alex", it.title) }
     }
 
