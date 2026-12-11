@@ -67,6 +67,15 @@ fun HealthScreen(
                     stringResource(id = R.string.health),
                     Modifier
                 )
+                // Under the title, not at the bottom where the floating nav bar covered it.
+                if (state.updating) {
+                    Text(
+                        text = stringResource(id = R.string.updating),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 24.dp, bottom = 4.dp)
+                    )
+                }
 
                 if (waitingForLifeLog) {
                     Box(
@@ -153,13 +162,6 @@ fun HealthScreen(
                     }
                 }
 
-                if (state.updating) {
-                    Text(
-                        text = stringResource(id = R.string.updating),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
             }
         }
     }

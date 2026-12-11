@@ -123,13 +123,14 @@ fun SettingsScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, top = 12.dp, bottom = 4.dp),
+                        .padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onBack) { Icon(Sym.ArrowBack, "Back") }
+                    // Same as every other screen opened with a back arrow (AppSubScreen).
                     Text(
                         stringResource(id = R.string.settings),
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -144,7 +145,7 @@ fun SettingsScreen(
                         SectionHeader(
                             icon = Sym.Watch,
                             title = "Watch",
-                            subtitle = "Synced with your G-SHOCK",
+                            subtitle = "Saved on the watch",
                         )
                     }
 
@@ -321,7 +322,7 @@ private fun WatchQuickActions(
     SettingsGroup {
         if (hasHandReset) {
             GroupedLinkRow(
-                icon = Sym.Tune,
+                icon = Sym.Schedule,
                 title = "Reset watch hands",
                 subtitle = "Align analog hands to home position",
                 trailing = "Run",
@@ -330,32 +331,14 @@ private fun WatchQuickActions(
             if (hasWatchSettings) GroupDivider()
         }
         if (hasWatchSettings) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                InfoButton(infoText = stringResource(id = R.string.auto_fill_help))
-                FilledTonalButton(
-                    onClick = onAutoFill,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    shapes = buttonShapes(),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                ) {
-                    Icon(Sym.AutoFixHigh, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Auto fill watch defaults",
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
+            // A row like "Reset watch hands" above, not a lone button with a stray info icon.
+            GroupedLinkRow(
+                icon = Sym.AutoFixHigh,
+                title = "Auto fill watch defaults",
+                subtitle = "Format, language, tone and power saving from the phone",
+                trailing = "Run",
+                onClick = onAutoFill,
+            )
         }
     }
 }

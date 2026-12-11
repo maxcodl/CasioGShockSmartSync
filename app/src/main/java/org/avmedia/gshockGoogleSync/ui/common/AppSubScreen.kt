@@ -45,7 +45,13 @@ fun AppSubScreen(
         Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.fillMaxSize()) {
                 TopAppBar(
-                    title = { AppText(text = title, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    // Same title style as Settings (also opened with a back arrow).
+                    title = {
+                        androidx.compose.material3.Text(
+                            text = title, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(Sym.ArrowBack, contentDescription = stringResource(id = R.string.navigate_up))

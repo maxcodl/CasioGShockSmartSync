@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -198,6 +199,23 @@ fun ValueRow(title: String, value: String, onClick: () -> Unit, info: String? = 
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
             )
+        }
+    }
+}
+
+/** A setting row: [title] (and optional [subtitle]) on the left, a [SingleChoice] pill on the right. Faded when disabled. */
+@Composable
+fun ChoiceRow(title: String, options: List<String>, selected: Int, enabled: Boolean = true, subtitle: String? = null, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Box(if (enabled) Modifier else Modifier.alpha(0.45f)) {
+            SingleChoice(options, selected) { if (enabled) onSelect(it) }
         }
     }
 }

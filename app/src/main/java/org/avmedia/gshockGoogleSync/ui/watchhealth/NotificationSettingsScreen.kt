@@ -53,18 +53,32 @@ internal fun NotificationSettingsContent(
     val s = ui.sounds
     AppSubScreen(title = "Notification settings", onBack = onBack) {
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).fillMaxWidth()) {
-            AppText(text = NOTIFICATION_SOUNDS_INTRO, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-            ModeRow("Sound", s?.soundMode, can && s != null, viewModel::setSoundMode)
-            ModeRow("Vibration", s?.vibrationMode, can && s != null, viewModel::setVibrationMode)
-            // The GBX-H5600 sends no pattern byte: the row is hidden then (a read that failed still shows "-").
-            if (s == null || s.pattern != null) {
-                ValueRow("Sound pattern", s?.pattern?.let { NotificationSoundCodec.PATTERNS[it] } ?: "-", can && s != null) { picker = Picker.Pattern }
+            // Laid out like Settings: a short intro, then section headers over grouped cards.
+            Text(
+                NOTIFICATION_SOUNDS_INTRO,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+            val status = if (ui.working) "Talking to the watch..." else ui.message
+            if (status != null) Text(
+                status,
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+            org.avmedia.gshockGoogleSync.ui.common.SettingsSection(org.avmedia.gshockGoogleSync.ui.common.Sym.VolumeUp, "Sound and vibration") {
+                ModeRow("Sound", s?.soundMode, can && s != null, viewModel::setSoundMode)
+                ModeRow("Vibration", s?.vibrationMode, can && s != null, viewModel::setVibrationMode)
+                // The GBX-H5600 sends no pattern byte: the row is hidden then (a read that failed still shows "-").
+                if (s == null || s.pattern != null) {
+                    ValueRow("Sound pattern", s?.pattern?.let { NotificationSoundCodec.PATTERNS[it] } ?: "-", can && s != null) { picker = Picker.Pattern }
+                }
             }
             val soundCustom = s?.soundMode == NotificationSoundCodec.CUSTOM
             val vibrationCustom = s?.vibrationMode == NotificationSoundCodec.CUSTOM
             // Per-event switches only in Custom: in Off or On they do nothing and only looked like "all off".
-            if (s != null && (soundCustom || vibrationCustom)) {
-                AppText(text = "Custom: choose per event", fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            if (s != null && (soundCustom || vibrationCustom)) org.avmedia.gshockGoogleSync.ui.common.SettingsSection(org.avmedia.gshockGoogleSync.ui.common.Sym.Tune, "Per event") {
                 NotificationSoundCodec.EVENTS.forEachIndexed { event, name ->
                     EventRow(
                         name = name,
@@ -77,17 +91,19 @@ internal fun NotificationSettingsContent(
                 }
             }
             val m = ui.manager
-            if (m != null) {
+            if (m != null) org.avmedia.gshockGoogleSync.ui.common.SettingsSection(org.avmedia.gshockGoogleSync.ui.common.Sym.Language, "On the watch") {
                 ValueRow("Notification language", NOTIFICATION_LANGUAGES.getOrElse(m.language) { "Mode ${m.language}" }, can) { picker = Picker.Language }
                 ValueRow("Off at night", NOTIFICATION_NIGHT_MODES.getOrElse(m.offAtNight) { "Mode ${m.offAtNight}" }, can) { picker = Picker.OffAtNight }
                 m.popUpSize?.let { popUp ->
                     ValueRow("Pop-up size", if (popUp == 1) "Large" else "Normal", enabled = false) {}
                 }
             }
-            val text = if (ui.working) "Talking to the watch..." else ui.message
-            if (text != null) AppText(text = text, modifier = Modifier.padding(12.dp))
+            org.avmedia.gshockGoogleSync.ui.common.TonalAppButton(
+                "Read again", viewModel::refresh,
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), enabled = can,
+            )
+            org.avmedia.gshockGoogleSync.ui.common.BottomInsetSpacer()
         }
-        ButtonsRow(buttons = listOf(ButtonData("Read again", viewModel::refresh, enabled = can)))
     }
     val close = { picker = null }
     when (picker) {
@@ -105,26 +121,13 @@ internal const val NOTIFICATION_SOUNDS_INTRO =
     "How the watch beeps and vibrates for calls, notifications, alerts, timers, the step reminder and the goal."
 
 /** The three modes in the order a person reads them; the values are the watch's (0 off, 2 on, 1 custom). */
-internal val MODE_CHOICES = listOf(0 to "Off", 2 to "On (all events)", NotificationSoundCodec.CUSTOM to "Custom (per event)")
+internal val MODE_CHOICES = listOf(0 to "Off", 2 to "On", NotificationSoundCodec.CUSTOM to "Custom")
 
 @Composable
 private fun ModeRow(title: String, mode: Int?, enabled: Boolean, onChoose: (Int) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        AppTextLarge(text = title)
-        Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            MODE_CHOICES.forEach { (value, label) ->
-                FilterChip(
-                    selected = mode == value, enabled = enabled, onClick = { onChoose(value) },
-                    label = { Text(label) }, modifier = Modifier.padding(end = 6.dp),
-                    // A clear selected state, like the pills elsewhere in the app.
-                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
-                    ),
-                )
-            }
-        }
-    }
+    org.avmedia.gshockGoogleSync.ui.common.ChoiceRow(
+        title, MODE_CHOICES.map { it.second }, MODE_CHOICES.indexOfFirst { it.first == mode }, enabled,
+    ) { onChoose(MODE_CHOICES[it].first) }
 }
 
 /** One event; a null switch is not shown (its mode is not Custom). */

@@ -208,7 +208,7 @@ fun WatchHealthLinks(
         if (showHealthFamily) add(Triple(c.Tune, "Watch health settings" to "Heart rate, sleep and more", onOpenWatchHealth))
         if (showNotifications) add(Triple(c.NotificationsActive, "Notification settings" to "How alerts look and sound on the watch", onOpenNotifications))
         if (showHealthFamily) add(Triple(c.Timer, "Activity settings" to "Workouts and goals", onOpenWorkouts))
-        if (showMoveControls) add(Triple(c.Tune, "Move watch controls" to "BLE alerts, hand calibration and buzzer", onOpenMoveControls))
+        if (showMoveControls) add(Triple(c.Tune, "More watch controls" to "Bluetooth link and auto-light", onOpenMoveControls))
     }
     if (links.isEmpty()) return
     org.avmedia.gshockGoogleSync.ui.common.SettingsGroup {

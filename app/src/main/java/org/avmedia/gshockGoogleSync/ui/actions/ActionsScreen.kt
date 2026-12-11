@@ -65,12 +65,8 @@ private fun ActionsContent(
                 .padding(bottom = 24.dp)
                 .fillMaxWidth()
     ) {
-        androidx.compose.material3.Text(
-            "Run from the watch",
-            style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
-            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 6.dp),
-        )
+        // Same section header as "Emergency" below and the Settings groups.
+        org.avmedia.gshockGoogleSync.ui.common.SectionHeader(Sym.Watch, "Run from the watch", Modifier.padding(top = 0.dp))
         androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             maxItemsInEachRow = 2,

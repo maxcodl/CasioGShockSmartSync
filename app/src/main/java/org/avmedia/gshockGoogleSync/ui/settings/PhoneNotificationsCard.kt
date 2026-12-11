@@ -96,7 +96,7 @@ fun PhoneNotificationsContent(
     onOpenAccess: () -> Unit = {},
 ) {
     org.avmedia.gshockGoogleSync.ui.common.AccordionCard(
-        org.avmedia.gshockGoogleSync.ui.common.Sym.NotificationsActive, "Phone notifications", subtitle = mode.label,
+        org.avmedia.gshockGoogleSync.ui.common.Sym.Vibration, "Phone notifications", subtitle = mode.label,
     ) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PhoneNotificationMode.entries.forEach { m ->
