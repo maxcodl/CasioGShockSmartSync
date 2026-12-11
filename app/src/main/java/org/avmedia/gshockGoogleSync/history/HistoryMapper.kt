@@ -38,6 +38,15 @@ object HistoryMapper {
             val hour = ts.hour
             if (recentHr != null) hours[hour] = (hours[hour] ?: HourRow(today.toString(), hour)).copy(hr = recentHr)
         }
+        // Finished hours the watch still holds (Move watches). Today's slots are already set above; older days get their
+        // hours, and a day total only when all 24 of its hours are there (a partial sum would understate the day).
+        val pastRows = ArrayList<HourRow>()
+        data.pastHours.filter { it.start.toLocalDate() != today }.groupBy { it.start.toLocalDate() }.forEach { (d, list) ->
+            list.forEach { pastRows += HourRow(d.toString(), it.start.hour, steps = it.steps) }
+            if (list.map { it.start.hour }.distinct().size == 24) {
+                days += DayRow(d.toString(), steps = list.sumOf { it.steps }, kcal = list.mapNotNull { it.kcal }.takeIf { it.isNotEmpty() }?.sum())
+            }
+        }
         // Blood oxygen and stairs carry their own times: each goes to its own day, the latest reading of the day.
         h?.body?.spo2.orEmpty().groupBy { it.time.toLocalDate() }
             .forEach { (d, list) -> days += DayRow(d.toString(), spo2 = list.maxByOrNull { it.time }?.percent) }
@@ -50,7 +59,7 @@ object HistoryMapper {
             .filter { !it.isEmpty }
             .map { n -> night(n, stages.takeIf { n.date == sleep?.night?.date }) }
 
-        return HistoryBatch(days.groupBy { it.date }.values.map { rs -> rs.reduce { old, new -> new.over(old) } }, hours.values.toList(), nights.groupBy { it.date }.values.map { rs -> rs.reduce { old, new -> new.over(old) } }, DayHeartRate.rows(h?.heartRateSlots.orEmpty()))
+        return HistoryBatch(days.groupBy { it.date }.values.map { rs -> rs.reduce { old, new -> new.over(old) } }, hours.values.toList() + pastRows,nights.groupBy { it.date }.values.map { rs -> rs.reduce { old, new -> new.over(old) } }, DayHeartRate.rows(h?.heartRateSlots.orEmpty()))
     }
 
     private fun night(n: SleepNight, stages: String?) = NightRow(
