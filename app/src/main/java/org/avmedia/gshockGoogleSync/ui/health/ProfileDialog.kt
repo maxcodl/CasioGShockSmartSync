@@ -59,42 +59,38 @@ fun ProfileDialog(
     val isModified = loadedProfileTexts != null &&
         Triple(profileStepGoalText, profileHeightText, profileWeightText) != loadedProfileTexts
     val scope = rememberCoroutineScope()
-    val imperialLocale = remember { isImperialLocale() }
+    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("profile_units", android.content.Context.MODE_PRIVATE)
+    // Units are the person's choice; the phone region only gives the first default.
+    var imperialLocale by remember { mutableStateOf(prefs.getBoolean("imperial", isImperialLocale())) }
+    // The Move watches keep the profile in another layout that is not decoded yet: read only, no save.
+    val profileReadable = remember { !org.avmedia.gshockapi.WatchInfo.isMoveFamily(org.avmedia.gshockapi.WatchInfo.name) }
 
     LaunchedEffect(state.stepGoal, state.height, state.weight) {
         isLoading = true
-        val profile = healthViewModel.readExerciseProfile()
-        if (profile != null) {
-            profileStepGoalText = profile.stepGoal.toString()
-            profileHeightText = if (imperialLocale) {
-                (profile.height / 2.54f).roundToInt().toString()
-            } else {
-                profile.height.toString()
-            }
-            profileWeightText = if (imperialLocale) {
-                (profile.weight * 2.20462f).roundToInt().toString()
-            } else {
-                profile.weight.toString()
-            }
-        } else {
-            profileStepGoalText = state.stepGoal.toString()
-            profileHeightText = if (imperialLocale) {
-                (state.height / 2.54f).roundToInt().toString()
-            } else {
-                state.height.toString()
-            }
-            profileWeightText = if (imperialLocale) {
-                (state.weight * 2.20462f).roundToInt().toString()
-            } else {
-                state.weight.toString()
-            }
-        }
+        val profile = if (profileReadable) healthViewModel.readExerciseProfile() else null
+        val goal = profile?.stepGoal ?: state.stepGoal
+        val heightCm = profile?.height ?: state.height
+        val weightKg = profile?.weight ?: state.weight
+        // Out-of-range values mean the bytes were not understood: leave the field empty, never show nonsense.
+        profileStepGoalText = goal.takeIf { it in 1000..30000 }?.toString() ?: ""
+        profileHeightText = heightCm.takeIf { it in 50..250 }?.let { cmText(it, imperialLocale) } ?: ""
+        profileWeightText = weightKg.takeIf { it in 20..300 }?.let { kgText(it, imperialLocale) } ?: ""
         loadedProfileTexts = Triple(profileStepGoalText, profileHeightText, profileWeightText)
         isLoading = false
     }
 
     val labelHeight = if (imperialLocale) "Height (in)" else "Height (cm)"
     val labelWeight = if (imperialLocale) "Weight (lb)" else "Weight (kg)"
+    val switchUnits = {
+        val toImperial = !imperialLocale
+        val h = { t: String -> t.toIntOrNull()?.let { cmText(if (toImperial) it else (it * 2.54f).roundToInt(), toImperial) } ?: t }
+        val w = { t: String -> t.toIntOrNull()?.let { kgText(if (toImperial) it else (it / 2.20462f).roundToInt(), toImperial) } ?: t }
+        profileHeightText = h(profileHeightText)
+        profileWeightText = w(profileWeightText)
+        loadedProfileTexts = loadedProfileTexts?.let { Triple(it.first, h(it.second), w(it.third)) }
+        imperialLocale = toImperial
+        prefs.edit().putBoolean("imperial", toImperial).apply()
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -171,6 +167,18 @@ fun ProfileDialog(
                         )
                     }
 
+                    TextButton(onClick = switchUnits) {
+                        Text(if (imperialLocale) "Use cm and kg" else "Use inches and pounds")
+                    }
+
+                    if (!profileReadable) {
+                        Text(
+                            text = "This watch keeps these values in a format the app cannot read yet. Set them on the watch.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
                     if (profileError != null) {
                         Text(
                             text = profileError ?: "",
@@ -196,7 +204,7 @@ fun ProfileDialog(
 
                     AppButton(
                         text = stringResource(id = R.string.save),
-                        enabled = isModified && !isSaving,
+                        enabled = profileReadable && isModified && !isSaving,
                         onClick = {
                             val parsedStepGoal = profileStepGoalText.toIntOrNull()
                             val parsedHeight = profileHeightText.toIntOrNull()
@@ -246,6 +254,10 @@ fun ProfileDialog(
         }
     }
 }
+
+private fun cmText(cm: Int, imperial: Boolean) = (if (imperial) (cm / 2.54f).roundToInt() else cm).toString()
+
+private fun kgText(kg: Int, imperial: Boolean) = (if (imperial) (kg * 2.20462f).roundToInt() else kg).toString()
 
 private fun isImperialLocale(): Boolean {
     val country = Locale.getDefault().country.uppercase(Locale.US)
