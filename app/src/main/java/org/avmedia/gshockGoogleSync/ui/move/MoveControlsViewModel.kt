@@ -47,6 +47,16 @@ data class MoveControlsUi(
     val hasRunPing: Boolean = false,
     /** Controls the watch took but did not keep (read back unchanged): removed from the screen. */
     val hidden: Set<String> = emptySet(),
+    /** Alert animation on notifications (0x11 value byte 4 bit 6 clear = on). */
+    val alertAnimation: Boolean? = null,
+    /** Workout timer names by index 1..5 (0x44); a timer the watch did not answer is missing. */
+    val timerNames: Map<Int, String> = emptyMap(),
+    /** The 9 data-field numbers of the run mode face (0x3E). */
+    val runFace: List<Int>? = null,
+    /** Watch firmware fields from 0x20. */
+    val version: MoveSettingCodecs.WatchVersion? = null,
+    /** True while the watch is ringing from Find watch. */
+    val ringing: Boolean = false,
 )
 
 /** A frame the watch really answered with, not its "FF 81 <code>" = not supported. */
@@ -100,11 +110,18 @@ class MoveControlsViewModel private constructor(
             val lightFrame = access.read(LightSettingsCodec.CODE)
             val buzzerFrame = access.read(MoveSettingCodecs.SYNCHRONOUS_BUZZER_CODE)
             val runFrame = access.read(MoveSettingCodecs.RUN_LOCATION_CODE)
+            val faceFrame = access.read(MoveSettingCodecs.RUN_FACE_CODE)
+            val versionFrame = access.read(MoveSettingCodecs.VERSION_CODE)
+            val names = readTimerNames()
 
             _ui.update {
                 it.copy(
                     working = false,
                     loaded = true,
+                    alertAnimation = bleFrame?.let(MoveSettingCodecs::parseBleExtraAlerts)?.animation,
+                    timerNames = names,
+                    runFace = faceFrame?.let(MoveSettingCodecs::parseRunFace),
+                    version = versionFrame?.let(MoveSettingCodecs::parseWatchVersion),
                     hasBuzzer = buzzerFrame.answered(MoveSettingCodecs.SYNCHRONOUS_BUZZER_CODE),
                     hasRunPing = runFrame.answered(MoveSettingCodecs.RUN_LOCATION_CODE),
                     watchName = WatchInfo.name,
@@ -168,6 +185,55 @@ class MoveControlsViewModel private constructor(
             MoveSettingCodecs.withBleAlertVibration(it, strength)
         }
     }
+
+    fun setAlertAnimation(on: Boolean) {
+        updateBle(MoveSettingCodecs.BLE_FLAG_BYTE_5, KEY_ANIMATION) {
+            MoveSettingCodecs.withBleAlertAnimation(it, on)
+        }
+    }
+
+    /** Renames workout timer [index] (1..5 only; anything else is refused before it reaches the watch). */
+    fun setTimerName(index: Int, name: String) {
+        if (index !in MoveSettingCodecs.TIMER_NAME_INDICES) return
+        if (MoveSettingCodecs.cleanTimerName(name).isBlank()) {
+            _ui.update { it.copy(statusMessage = "Use letters, numbers, space, _ - or .") }
+            return
+        }
+        viewModelScope.launch(ioDispatcher) {
+            _ui.update { it.copy(working = true) }
+            val msg = resultMessage(access.updateTimerName(index, name), KEY_TIMERS)
+            _ui.update { it.copy(working = false, timerNames = readTimerNames().ifEmpty { it.timerNames }, statusMessage = msg) }
+        }
+    }
+
+    /** Sets one run mode face slot (0-based) to field [value]. */
+    fun setRunFaceSlot(slot: Int, value: Int) {
+        updateCode(MoveSettingCodecs.RUN_FACE_CODE, setOf(1 + slot), KEY_RUN_FACE) {
+            MoveSettingCodecs.withRunFaceSlot(it, slot, value)
+        }
+    }
+
+    /** Rings the watch (01 02) and stops it (01 00) after [RING_MS]. */
+    fun ringWatch() {
+        if (_ui.value.ringing) return
+        sendRawCmd(MoveSettingCodecs.encodeFindWatch(true))
+        _ui.update { it.copy(ringing = true, statusMessage = "Ringing the watch...") }
+        viewModelScope.launch(ioDispatcher) {
+            kotlinx.coroutines.delay(RING_MS)
+            stopRing()
+        }
+    }
+
+    fun stopRing() {
+        if (!_ui.value.ringing) return
+        sendRawCmd(MoveSettingCodecs.encodeFindWatch(false))
+        _ui.update { it.copy(ringing = false, statusMessage = "Stopped ringing.") }
+    }
+
+    private suspend fun readTimerNames(): Map<Int, String> =
+        MoveSettingCodecs.TIMER_NAME_INDICES.mapNotNull { i ->
+            access.readTimerName(i)?.let { MoveSettingCodecs.parseTimerName(it, i) }?.let { i to it }
+        }.toMap()
 
     fun setHrMode(mode: Int) {
         updateCode(HeartRateSettingCodec.CODE, HeartRateSettingCodec.MODE_BYTES, KEY_HR) {
@@ -284,19 +350,27 @@ class MoveControlsViewModel private constructor(
         viewModelScope.launch(ioDispatcher) {
             _ui.update { it.copy(working = true) }
             val result = access.update(code, touched, change = transform)
-            val ignored = result is SettingWriteResult.Failed && !result.message.contains("Try again")
-            val msg = when (result) {
-                SettingWriteResult.Done -> "Saved on the watch."
-                SettingWriteResult.Written -> "Sent. The watch did not confirm it."
-                SettingWriteResult.Unchanged -> "Already set."
-                is SettingWriteResult.Failed -> if (ignored) "Your watch does not support this, so it was removed." else result.message
-            }
-            if (ignored) _ui.update { it.copy(hidden = it.hidden + key) }
-            refreshAfterWrite(msg)
+            refreshAfterWrite(resultMessage(result, key))
+        }
+    }
+
+    /** Plain words for [result]; a change the watch does not keep removes [key]'s control. */
+    private fun resultMessage(result: SettingWriteResult, key: String): String {
+        val ignored = result is SettingWriteResult.Failed && !result.message.contains("Try again")
+        if (ignored) _ui.update { it.copy(hidden = it.hidden + key) }
+        return when (result) {
+            SettingWriteResult.Done -> "Saved on the watch."
+            SettingWriteResult.Written -> "Sent. The watch did not confirm it."
+            SettingWriteResult.Unchanged -> "Already set."
+            is SettingWriteResult.Failed -> if (ignored) "Your watch does not support this, so it was removed." else result.message
         }
     }
 
     companion object {
+        const val RING_MS = 5_000L
+        const val KEY_ANIMATION = "animation"
+        const val KEY_TIMERS = "timers"
+        const val KEY_RUN_FACE = "run_face"
         const val KEY_RECONNECT = "reconnect"
         const val KEY_FAST_SYNC = "fast_sync"
         const val KEY_ALERTS = "alerts"
@@ -311,9 +385,12 @@ class MoveControlsViewModel private constructor(
         val hrFrame = access.read(HeartRateSettingCodec.CODE)
         val basicFrame = access.read(BasicHealthFieldsCodec.CODE)
         val lightFrame = access.read(LightSettingsCodec.CODE)
+        val faceFrame = access.read(MoveSettingCodecs.RUN_FACE_CODE)
         _ui.update {
             it.copy(
                 working = false,
+                alertAnimation = bleFrame?.let(MoveSettingCodecs::parseBleExtraAlerts)?.animation ?: it.alertAnimation,
+                runFace = faceFrame?.let(MoveSettingCodecs::parseRunFace) ?: it.runFace,
                 bleAlerts = bleFrame?.let(MoveSettingCodecs::parseBleAlertFlags) ?: it.bleAlerts,
                 bleConnection = bleFrame?.let(MoveSettingCodecs::parseBleConnectionSettings) ?: it.bleConnection,
                 hrMode = hrFrame?.let(HeartRateSettingCodec::parse)?.mode ?: it.hrMode,

@@ -10,6 +10,7 @@ import org.avmedia.gshockapi.casio.ConnectionKeepAlive
 import org.avmedia.gshockapi.io.ActivityItemCodec
 import org.avmedia.gshockapi.io.H5600HealthIO
 import org.avmedia.gshockapi.io.MoveActivityLogIO
+import org.avmedia.gshockapi.io.MoveSettingCodecs
 import org.avmedia.gshockapi.io.RawSettingIO
 import org.avmedia.gshockapi.io.SafeSettingWrite
 import org.avmedia.gshockapi.io.SettingWriteResult
@@ -136,6 +137,23 @@ class WatchSettingsAccess @Inject constructor() {
     suspend fun updateTide(unit: Int, touched: Set<Int>, change: (ByteArray) -> ByteArray?): SettingWriteResult {
         if (isBusy) return SettingWriteResult.Failed("The watch is sending health data. Try again in a minute.")
         return RawSettingIO.withLock(TideSettingCodec.CODE) { writer.updateWith(TideSettingCodec.CODE, { readTide(unit) }, touched, change = change) }
+    }
+
+    /** The 0x44 frame of timer [index]; only 1..5 is ever sent (other indices make the watch answer garbage). */
+    suspend fun readTimerName(index: Int): ByteArray? {
+        val request = MoveSettingCodecs.timerNameRequest(index) ?: return null
+        return readRequest(request) { it.size > 2 && (it[1].toInt() and 0xFF) == index }
+    }
+
+    /** Renames timer [index] (1..5): read, write the new name, read back. */
+    suspend fun updateTimerName(index: Int, name: String): SettingWriteResult {
+        if (MoveSettingCodecs.timerNameRequest(index) == null) return SettingWriteResult.Failed("There is no timer $index. Try again with 1 to 5.")
+        if (isBusy) return SettingWriteResult.Failed("The watch is sending health data. Try again in a minute.")
+        val code = MoveSettingCodecs.TIMER_NAME_CODE
+        val touched = (2 until 2 + MoveSettingCodecs.TIMER_NAME_MAX_LEN).toSet()
+        return RawSettingIO.withLock(code) {
+            writer.updateWith(code, { readTimerName(index) }, touched) { MoveSettingCodecs.encodeTimerName(index, name) }
+        }
     }
 
     suspend fun update(

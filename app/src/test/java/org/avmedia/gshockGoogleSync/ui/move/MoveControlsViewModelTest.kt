@@ -13,6 +13,7 @@ import org.avmedia.gshockapi.io.MoveSettingCodecs
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -57,5 +58,34 @@ class MoveControlsViewModelTest {
         assertEquals(1, handCmds.size)
         assertEquals(HandSetIOFunctional.HandSetCommand(2, 1, 40), handCmds[0][0])
         assertTrue(vm.ui.value.statusMessage.contains("confirmed"))
+    }
+
+    @Test
+    fun ringWatchRingsThenStopsByItself() = runTest {
+        val rawSent = mutableListOf<ByteArray>()
+        val vm = MoveControlsViewModel(WatchSettingsAccess(), { rawSent += it }, { true }, dispatcher)
+
+        vm.ringWatch()
+        vm.ringWatch() // ignored while ringing
+        assertTrue(vm.ui.value.ringing)
+        advanceUntilIdle()
+
+        assertEquals(2, rawSent.size)
+        assertArrayEquals(byteArrayOf(0x01, 0x02), rawSent[0])
+        assertArrayEquals(byteArrayOf(0x01, 0x00), rawSent[1])
+        assertFalse(vm.ui.value.ringing)
+    }
+
+    @Test
+    fun timerNameOutsideOneToFiveIsNeverSent() = runTest {
+        val rawSent = mutableListOf<ByteArray>()
+        val vm = MoveControlsViewModel(WatchSettingsAccess(), { rawSent += it }, { true }, dispatcher)
+
+        vm.setTimerName(0, "A")
+        vm.setTimerName(6, "A")
+        advanceUntilIdle()
+
+        assertTrue(rawSent.isEmpty())
+        assertFalse(vm.ui.value.working)
     }
 }

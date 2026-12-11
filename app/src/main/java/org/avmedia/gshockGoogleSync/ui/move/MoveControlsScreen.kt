@@ -4,6 +4,14 @@ import AppSwitch
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import org.avmedia.gshockGoogleSync.ui.common.ValueRow
+import org.avmedia.gshockapi.io.MoveSettingCodecs
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,6 +47,24 @@ fun MoveControlsScreen(
     viewModel: MoveControlsViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsState()
+    var renaming by remember { mutableStateOf<Int?>(null) }
+    var pickingSlot by remember { mutableStateOf<Int?>(null) }
+
+    renaming?.let { index ->
+        TimerNameDialog(
+            initial = ui.timerNames[index].orEmpty(),
+            onDismiss = { renaming = null },
+            onSave = { viewModel.setTimerName(index, it); renaming = null },
+        )
+    }
+    pickingSlot?.let { slot ->
+        RunFieldDialog(
+            place = slot + 1,
+            current = ui.runFace?.getOrNull(slot),
+            onDismiss = { pickingSlot = null },
+            onPick = { viewModel.setRunFaceSlot(slot, it); pickingSlot = null },
+        )
+    }
 
     AppSubScreen(title = "More watch controls", onBack = onBack) {
         LazyColumn(
@@ -55,6 +81,58 @@ fun MoveControlsScreen(
                         subtitle = ui.statusMessage.ifBlank { if (ui.working) "Reading the watch..." else "Tap Read to load its settings" },
                         trailing = if (ui.working) "..." else "Read",
                         onClick = { if (!ui.working) viewModel.refreshAll() },
+                    )
+                }
+            }
+
+            item(key = "find_watch") {
+                SectionHeader(Sym.NotificationsActive, "Find watch")
+                SettingsGroup {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TonalAppButton(
+                            text = if (ui.ringing) "Stop ringing" else "Ring watch",
+                            onClick = { if (ui.ringing) viewModel.stopRing() else viewModel.ringWatch() },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = "Makes the watch beep for a few seconds.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            if (show(ui, MoveControlsViewModel.KEY_ANIMATION, ui.alertAnimation)) item(key = "alerts") {
+                SectionHeader(Sym.Notifications, "Alerts")
+                SettingsGroup {
+                    SwitchLine("Alert animation", ui.alertAnimation, !ui.working, viewModel::setAlertAnimation)
+                }
+            }
+
+            if (MoveControlsViewModel.KEY_TIMERS !in ui.hidden && ui.timerNames.isNotEmpty()) item(key = "timers") {
+                SectionHeader(Sym.Timer, "Workout timers", subtitle = "Names shown on the watch")
+                SettingsGroup {
+                    ui.timerNames.entries.forEachIndexed { n, (index, name) ->
+                        if (n > 0) GroupDivider()
+                        ValueRow(title = "Timer $index", value = name.ifBlank { "-" }, onClick = { renaming = index })
+                    }
+                }
+            }
+
+            val face = ui.runFace
+            if (face != null && MoveControlsViewModel.KEY_RUN_FACE !in ui.hidden) item(key = "run_face") {
+                SectionHeader(Sym.Tune, "Run screen", subtitle = "Data field in each of the 9 places")
+                SettingsGroup {
+                    face.forEachIndexed { slot, value ->
+                        if (slot > 0) GroupDivider()
+                        ValueRow(title = "Place ${slot + 1}", value = "Field $value", onClick = { if (!ui.working) pickingSlot = slot })
+                    }
+                    Text(
+                        text = "Field names are not known yet. After a change, look at the run screen on the watch.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
                     )
                 }
             }
@@ -133,6 +211,24 @@ fun MoveControlsScreen(
                 }
             }
 
+            ui.version?.let { v ->
+                item(key = "watch_info") {
+                    SectionHeader(Sym.Info, "Watch info", subtitle = "Firmware numbers")
+                    SettingsGroup {
+                        listOf(
+                            "DST rule" to v.dstRule,
+                            "DST ID" to v.dstId,
+                            "Module (factory)" to v.moduleFactory,
+                            "Module ROM" to v.moduleRom,
+                            "Bluetooth version" to v.bleVersion,
+                        ).forEachIndexed { n, (label, value) ->
+                            if (n > 0) GroupDivider()
+                            InfoLine(label, "%02X".format(value))
+                        }
+                    }
+                }
+            }
+
             item(key = "register_inspector") {
                 SectionHeader(Sym.Info, "Advanced", subtitle = "Raw watch registers")
                 SettingsGroup {
@@ -169,6 +265,54 @@ fun MoveControlsScreen(
 /** Show a control unless the watch rejected it, or the first read finished without a value for it. */
 private fun show(ui: MoveControlsUi, key: String, value: Any?): Boolean =
     key !in ui.hidden && (!ui.loaded || value != null)
+
+@Composable
+private fun InfoLine(title: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace)
+    }
+}
+
+@Composable
+private fun TimerNameDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    val clean = MoveSettingCodecs.cleanTimerName(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Timer name") },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = MoveSettingCodecs.cleanTimerName(it) },
+                singleLine = true,
+                supportingText = { Text("${clean.length} / ${MoveSettingCodecs.TIMER_NAME_MAX_LEN}. Letters, numbers, space, _ - .") },
+            )
+        },
+        confirmButton = { TextButton(onClick = { onSave(clean) }, enabled = clean.isNotBlank()) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RunFieldDialog(place: Int, current: Int?, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Place $place") },
+        text = {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MoveSettingCodecs.RUN_FACE_VALUES.forEach { v ->
+                    FilterChip(selected = v == current, onClick = { onPick(v) }, label = { Text("Field $v") })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
+}
 
 @Composable
 private fun SwitchLine(title: String, checked: Boolean?, enabled: Boolean, onChange: (Boolean) -> Unit) {
