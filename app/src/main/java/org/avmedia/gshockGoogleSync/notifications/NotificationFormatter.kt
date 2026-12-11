@@ -62,7 +62,8 @@ object NotificationFormatter {
         val sender = title.ifBlank { app }
         val preview = truncateUtf8(text.replace('\n', ' '), style.previewBytes)
         val (first, second) = when {
-            isCall -> callLabel(app, raw.text) to sender
+            // Calls use the app's full name (no short name): "WhatsApp video call".
+            isCall -> callLabel(raw.appName, raw.text) to title.ifBlank { raw.appName }
             !twoLine -> app to title
             style.layout == WatchLineLayout.SENDER_PREVIEW -> sender to preview
             style.layout == WatchLineLayout.APP_SENDER_PREVIEW -> truncateUtf8("[$app] $sender", 32) to preview

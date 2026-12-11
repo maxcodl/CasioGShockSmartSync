@@ -49,6 +49,8 @@ class NotificationFormatterTest {
         val missed = info(text = "Missed voice call", type = NotificationType.PHONE_CALL)
         assertEquals("WhatsApp missed call", NotificationFormatter.format(missed, NotificationStyle(), true).app)
         assertEquals("Phone missed video call", NotificationFormatter.callLabel("Phone", "Missed video call"))
+        // Short app names do not apply to calls.
+        assertEquals("WhatsApp call", NotificationFormatter.format(missed.copy(text = "Incoming voice call"), NotificationStyle(shortAppNames = true), true).app)
         NotificationFormatter.format(info(), NotificationStyle(), false).let { assertEquals("WhatsApp", it.app); assertEquals("Alex", it.title) }
     }
 
