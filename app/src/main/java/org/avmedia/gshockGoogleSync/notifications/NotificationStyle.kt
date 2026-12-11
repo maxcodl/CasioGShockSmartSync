@@ -35,7 +35,7 @@ data class NotificationStyle(
     val layout: WatchLineLayout = WatchLineLayout.SENDER_PREVIEW,
     val previewBytes: Int = 20,
     val emoji: EmojiMode = EmojiMode.SMILEYS,
-    val transliterate: Boolean = true,
+    val transliterate: Boolean = false,
     val replaceRules: List<ReplaceRule> = emptyList(),
     val skipPhrases: List<String> = DEFAULT_SKIP,
     val quietHours: Boolean = false,
@@ -46,6 +46,8 @@ data class NotificationStyle(
     val codeOnTop: Boolean = true,
     val overrides: List<AppOverride> = emptyList(),
     val deleteOnDismiss: Boolean = true,
+    /** Show a short app name ([ShortAppNames]) instead of the full one, unless the app has its own "Show as". */
+    val shortAppNames: Boolean = false,
 ) {
     companion object {
         const val MIN_PREVIEW = 16
@@ -86,6 +88,7 @@ object NotificationStyleStore {
         .put("codeOnTop", s.codeOnTop)
         .put("overrides", JSONArray(s.overrides.map { JSONObject().put("app", it.app).put("icon", it.icon.name).put("tag", it.tag) }))
         .put("deleteOnDismiss", s.deleteOnDismiss)
+        .put("shortAppNames", s.shortAppNames)
         .toString()
 
     /** Unknown or broken values fall back to the defaults one by one, so an old save never loses the rest. */
@@ -118,6 +121,32 @@ object NotificationStyleStore {
                 }.filter { it.app.isNotBlank() }
             } ?: d.overrides,
             deleteOnDismiss = o.optBoolean("deleteOnDismiss", d.deleteOnDismiss),
+            shortAppNames = o.optBoolean("shortAppNames", d.shortAppNames),
         )
+    }
+}
+
+/** Short app names for the watch's narrow line: known apps by package, the rest made from the app name. */
+object ShortAppNames {
+    private val KNOWN = mapOf(
+        "com.whatsapp" to "WA", "com.whatsapp.w4b" to "WAB", "com.instagram.android" to "IG",
+        "org.telegram.messenger" to "TG", "org.thunderdog.challegram" to "TG", "com.facebook.orca" to "FBM",
+        "com.facebook.katana" to "FB", "org.thoughtcrime.securesms" to "SIG", "com.discord" to "DC",
+        "com.Slack" to "SLK", "com.twitter.android" to "X", "com.snapchat.android" to "SC",
+        "com.linkedin.android" to "IN", "com.google.android.youtube" to "YT", "com.microsoft.teams" to "MST",
+        "com.google.android.gm" to "GM", "com.microsoft.office.outlook" to "OL",
+        "com.google.android.apps.messaging" to "SMS", "com.samsung.android.messaging" to "SMS",
+        "com.google.android.calendar" to "CAL", "com.google.android.dialer" to "TEL",
+        "com.reddit.frontpage" to "RD", "com.spotify.music" to "SPT", "com.amazon.mShop.android.shopping" to "AMZ",
+        "com.google.android.apps.maps" to "MAP", "com.zhiliaoapp.musically" to "TT", "com.viber.voip" to "VB",
+        "jp.naver.line.android" to "LINE", "com.skype.raider" to "SKP", "us.zoom.videomeetings" to "ZM",
+    )
+
+    /** The known short name of [packageName], else the initials of a multi-word [appName], else its first 4 letters. */
+    fun of(packageName: String, appName: String): String {
+        KNOWN[packageName]?.let { return it }
+        val words = appName.split(' ', '-', '_').filter { w -> w.any { it.isLetterOrDigit() } }
+        return if (words.size > 1) words.take(4).joinToString("") { it.first().uppercase() }
+        else appName.filter { it.isLetterOrDigit() }.take(4).ifEmpty { appName }
     }
 }

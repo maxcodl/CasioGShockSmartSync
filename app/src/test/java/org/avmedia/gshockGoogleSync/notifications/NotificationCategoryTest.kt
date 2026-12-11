@@ -12,7 +12,7 @@ class NotificationCategoryTest {
     @Test
     fun emojiBecomeTextSmileysOrAreDropped() {
         assertEquals("Hi :) (y)", NotificationMonitorService.watchSafe("Hi 😀👍🏽 🦄"))
-        assertEquals("love you <3", NotificationMonitorService.watchSafe("love you ❤️"))
+        assertEquals("love you ♥", NotificationMonitorService.watchSafe("love you ❤️"))
     }
 
     @Test

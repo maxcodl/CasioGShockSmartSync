@@ -30,7 +30,7 @@ import org.avmedia.gshockGoogleSync.ui.common.ButtonsRow
 import org.avmedia.gshockGoogleSync.ui.common.AppSubScreen
 import org.avmedia.gshockapi.io.NotificationSoundCodec
 
-private enum class Picker { Pattern, Language, OffAtNight }
+private enum class Picker { Pattern, Language }
 
 /** Sound and vibration mode, per-event switches and the sound pattern (0x42); language and off at night (0x3D). */
 @Composable
@@ -93,7 +93,11 @@ internal fun NotificationSettingsContent(
             val m = ui.manager
             if (m != null) org.avmedia.gshockGoogleSync.ui.common.SettingsSection(org.avmedia.gshockGoogleSync.ui.common.Sym.Language, "On the watch") {
                 ValueRow("Notification language", NOTIFICATION_LANGUAGES.getOrElse(m.language) { "Mode ${m.language}" }, can) { picker = Picker.Language }
-                ValueRow("Off at night", NOTIFICATION_NIGHT_MODES.getOrElse(m.offAtNight) { "Mode ${m.offAtNight}" }, can) { picker = Picker.OffAtNight }
+                // Read only: the watch's own switches (0x3D index 6 bit 0 and bit 1); how to change them is not confirmed.
+                ui.limits?.let { l ->
+                    ValueRow("Off on the watch", if (l.watchOff) "Yes" else "No", enabled = false) {}
+                    ValueRow("Off during an activity", if (l.offDuringActivity) "Yes" else "No", enabled = false) {}
+                }
                 m.popUpSize?.let { popUp ->
                     ValueRow("Pop-up size", if (popUp == 1) "Large" else "Normal", enabled = false) {}
                 }
@@ -109,13 +113,11 @@ internal fun NotificationSettingsContent(
     when (picker) {
         Picker.Pattern -> s?.pattern?.let { current -> ChoiceDialog("Sound pattern", NotificationSoundCodec.PATTERNS, current, { close(); viewModel.setPattern(it) }, close) } ?: Unit
         Picker.Language -> ui.manager?.let { m -> ChoiceDialog("Notification language", NOTIFICATION_LANGUAGES, m.language, { close(); viewModel.setLanguage(it) }, close) } ?: Unit
-        Picker.OffAtNight -> ui.manager?.let { m -> ChoiceDialog("Off at night", NOTIFICATION_NIGHT_MODES, m.offAtNight, { close(); viewModel.setOffAtNight(it) }, close) } ?: Unit
         null -> Unit
     }
 }
 
 private val NOTIFICATION_LANGUAGES = listOf("Language 0", "Language 1", "Language 2", "Language 3")
-private val NOTIFICATION_NIGHT_MODES = listOf("Mode 0", "Mode 1", "Mode 2", "Mode 3")
 
 internal const val NOTIFICATION_SOUNDS_INTRO =
     "How the watch beeps and vibrates for calls, notifications, alerts, timers, the step reminder and the goal."

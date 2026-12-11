@@ -54,6 +54,7 @@ import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
 import org.avmedia.gshockGoogleSync.ui.common.Sym
 import org.avmedia.gshockGoogleSync.ui.common.TonalAppButton
 import org.avmedia.gshockapi.NotificationType
+import kotlinx.coroutines.launch
 
 /** The sample message the preview and the test button use. */
 internal val SAMPLE_NOTIFICATION = NotificationInfo(
@@ -82,6 +83,94 @@ private fun sendTest(style: NotificationStyle): String {
     return "Sent. Check the watch."
 }
 
+/**
+ * Symbol samples for the icon test, sent as-is (no emoji or letter clean-up) to see what the watch font draws.
+ * One symbol per row (space-separated in each group), because the watch line is short and long rows never arrived.
+ */
+private val SYMBOL_GROUPS = listOf(
+    "Emoji" to "😀 😂 👍 🙏 🔥 🎉 ❤ ❤️ ⭐ ✅ ⚽ 👍🏽 🇮🇳",
+    "Shape" to "★ ☆ ○ ● ◎ ◇ ◆ □ ■ △ ▲ ▽ ▼ ◯ ◈ ▣ ◐ ◑ ⊙",
+    "Card" to "♠ ♣ ♥ ♦ ♤ ♧ ♡ ♢",
+    "Music" to "♪ ♩ ♫ ♬ ♯ ♭",
+    "Weather" to "☀ ☁ ☂ ☃ ☎ ☏ ✉ ⌚ ⏰ ♨ ☜ ☞",
+    "Face" to "☺ ☻ ☹ ✓ ✔ ✗ ✘",
+    "Arrow" to "→ ← ↑ ↓ ↔ ↕ ↗ ↘ ↙ ↖ ⇒ ⇔ » «",
+    "Mark" to "※ 〒 〓 ♂ ♀ ° ℃ § ¶ † ‡ № ‰ ℡ ™ © ® • · …",
+    "Math" to "∞ ∴ ∵ ≠ ≦ ≧ ≒ √ ∀ ∃ ∠ ⊥ ± × ÷ µ",
+    "Number" to "① ② ③ ⑩ Ⅰ Ⅱ Ⅲ ㈱ ㎞ ㎏",
+    "Line" to "─ │ ┌ ┐ └ ┘ ┼ ━ ┃",
+    "Bracket" to "「 」 『 』 【 】 《 》 ・ 〜",
+    "Money" to "€ £ ¥ ¢",
+    "Letter" to "é ü ñ ß ç ø å Ж Я α β Σ Ω",
+    "Asian" to "あ ア ｱ 日 本 한 中 ㄅ Ａ １",
+    "Text" to ":) ;) :D :P :( <3 XD ^_^ -_- o_O T_T (y) \\o/ ¯\\_(ツ)_/¯ ʕ•ᴥ•ʔ (◕‿◕)",
+)
+
+private val SYMBOL_SAMPLES: List<Pair<String, String>> =
+    SYMBOL_GROUPS.flatMap { (group, symbols) ->
+        symbols.split(' ').filter { it.isNotEmpty() }.mapIndexed { i, s -> "$group ${i + 1}" to s }
+    }
+
+/** What each watch icon number is meant to be (the watch may draw its default icon instead). */
+private val ICON_NAMES = listOf(
+    "Other", "Incoming call", "Missed call", "Voicemail", "Chat", "Calendar / alarm", "Mail",
+    "News", "Health", "Business", "Location", "Entertainment", "Condition", "Ads",
+)
+
+/** One test notification: [title] on line 1, [text] on line 2 and in the opened view. */
+private data class IconTestItem(val type: NotificationType, val title: String, val text: String, val note: String)
+
+private val ICON_TEST_ITEMS: List<IconTestItem> =
+    NotificationType.entries.map { t -> IconTestItem(t, "Icon ${t.value}", ICON_NAMES.getOrElse(t.value) { t.name }, "Watch icon ${t.value}: ${ICON_NAMES.getOrElse(t.value) { t.name }}") } +
+        SYMBOL_SAMPLES.map { (name, text) -> IconTestItem(NotificationType.MESSAGE, name, text, text) }
+
+/** Sends [item] to the watch as-is (no style clean-up, so the watch shows what its font can draw). */
+private fun sendTestItem(item: IconTestItem) {
+    val n = org.avmedia.gshockapi.AppNotification(
+        type = item.type, timestamp = org.avmedia.gshockapi.NotificationIds.timestamp(java.time.LocalDateTime.now()),
+        // Title kept within 32 bytes like real notifications (longer rows never reached the watch); full row in the message.
+        app = item.title, title = org.avmedia.gshockGoogleSync.notifications.NotificationFormatter.truncateUtf8(item.text, 32), text = item.text,
+        id = org.avmedia.gshockapi.NotificationIds.next(),
+    )
+    org.avmedia.gshockapi.ProgressEvents.onNext("AppNotification", n)
+}
+
+/** Sends every [ICON_TEST_ITEMS] entry, [ICON_TEST_GAP_MS] apart. */
+private fun sendIconTest(scope: kotlinx.coroutines.CoroutineScope, onStatus: (String) -> Unit) {
+    if (!org.avmedia.gshockapi.ble.Connection.isConnected()) { onStatus("Connect the watch first."); return }
+    scope.launch {
+        ICON_TEST_ITEMS.forEachIndexed { i, item ->
+            onStatus("Sending ${i + 1} of ${ICON_TEST_ITEMS.size}: ${item.title}")
+            sendTestItem(item)
+            kotlinx.coroutines.delay(ICON_TEST_GAP_MS)
+        }
+        onStatus("Done: ${ICON_TEST_ITEMS.size} sent.")
+    }
+}
+
+private const val ICON_TEST_GAP_MS = 6_000L
+
+/** Every test item as the app sends it, each with its own Send, to compare one by one with the watch. */
+@Composable
+private fun IconTestList(onStatus: (String) -> Unit) {
+    SectionHeader(Sym.Notifications, "Icon and symbol test", subtitle = "Tap Send, then compare with the watch")
+    SettingsGroup {
+        ICON_TEST_ITEMS.forEachIndexed { i, item ->
+            if (i > 0) GroupDivider()
+            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.title, style = MaterialTheme.typography.titleSmall)
+                    Text(item.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = {
+                    if (!org.avmedia.gshockapi.ble.Connection.isConnected()) onStatus("Connect the watch first.")
+                    else { sendTestItem(item); onStatus("Sent ${item.title}. Check the watch.") }
+                }) { Text("Send") }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NotificationCustomizeContent(style: NotificationStyle, onChange: (NotificationStyle) -> Unit, onSendTest: () -> String) {
@@ -92,6 +181,12 @@ internal fun NotificationCustomizeContent(style: NotificationStyle, onChange: (N
     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
         TonalAppButton("Send test notification", { testResult = onSendTest() }, Modifier.fillMaxWidth())
         testResult?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        TonalAppButton("Send all icon and symbol tests", { sendIconTest(scope) { testResult = it } }, Modifier.fillMaxWidth().padding(top = 8.dp))
+        Text(
+            "Sends all ${ICON_TEST_ITEMS.size} tests, 6 seconds apart. To send them one by one, see the list at the bottom.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 
     SectionHeader(Sym.Tune, "Watch lines")
@@ -160,6 +255,28 @@ internal fun NotificationCustomizeContent(style: NotificationStyle, onChange: (N
 
     SectionHeader(Sym.Tune, "Per app", subtitle = "Pick the watch icon or a short name for one app")
     SettingsGroup {
+        SwitchRow("Short app names", style.shortAppNames, { onChange(style.copy(shortAppNames = it)) },
+            subtitle = "WhatsApp → WA, Instagram → IG, others shortened. An app's own \"Show as\" comes first.")
+        GroupDivider()
+        val context = LocalContext.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        TextButton(onClick = {
+            scope.launch {
+                val picked = org.avmedia.gshockGoogleSync.watch.AppStores.phoneNotifications(context)
+                    .allowed(org.avmedia.gshockGoogleSync.watch.CurrentWatch.key())
+                if (picked.isEmpty()) { testResult = "No apps are picked. Choose \"Only selected apps\" under Phone notifications first."; return@launch }
+                val labels = org.avmedia.gshockGoogleSync.notifications.InstalledAppsCache.get(context).associate { it.packageName to it.label }
+                val have = style.overrides.map { it.app.lowercase() }.toSet()
+                val added = picked.mapNotNull { pkg ->
+                    val label = labels[pkg] ?: pkg
+                    if (label.lowercase() in have || pkg.lowercase() in have) null
+                    else AppOverride(app = label, tag = org.avmedia.gshockGoogleSync.notifications.ShortAppNames.of(pkg, label))
+                }.sortedBy { it.app.lowercase() }
+                onChange(style.copy(overrides = style.overrides + added))
+                testResult = "Added ${added.size} apps. Edit \"Show as\" to change a name."
+            }
+        }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Add all picked apps") }
+        GroupDivider()
         style.overrides.forEachIndexed { i, o ->
             if (i > 0) GroupDivider()
             OverrideRow(
@@ -172,6 +289,8 @@ internal fun NotificationCustomizeContent(style: NotificationStyle, onChange: (N
             Text("Add app")
         }
     }
+
+    IconTestList { testResult = it }
 }
 
 /** Two lines in the watch's style, built by the same code that sends them. */

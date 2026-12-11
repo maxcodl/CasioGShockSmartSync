@@ -93,6 +93,9 @@ class MoveSupportTest {
         assertEquals(1, ui.manager?.language)
         assertEquals(1, ui.manager?.offAtNight)
         assertEquals(1, ui.manager?.popUpSize)
+        // Index 6 = 0x02: not off on the watch, off during an activity.
+        assertEquals(false, ui.limits?.watchOff)
+        assertEquals(true, ui.limits?.offDuringActivity)
     }
 
     @Test

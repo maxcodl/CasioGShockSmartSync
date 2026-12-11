@@ -122,12 +122,20 @@ object NotificationFormatter {
         return out.toString() + ".."
     }
 
-    /** [s] without emoji, symbols and invisible joiners: the watch font has no glyph for them and draws a black block. */
+    /**
+     * Symbol blocks the GBD-200 font draws (tested on the watch): arrows, circled numbers, box lines, shapes,
+     * ♀♂, cards and music, CJK marks and squared units. ☀ ☎ ✉ ✓ ☺ and emoji draw as a box.
+     */
+    private fun watchHasSymbol(cp: Int): Boolean =
+        cp in 0x2190..0x21FF || cp in 0x2460..0x24FF || cp in 0x2500..0x257F || cp in 0x25A0..0x25FF ||
+            cp == 0x2605 || cp == 0x2606 || cp == 0x2640 || cp == 0x2642 || cp in 0x2660..0x266F || cp in 0x3000..0x303F || cp in 0x3200..0x33FF
+
+    /** [s] without emoji, symbols and invisible joiners the watch font has no glyph for (it draws a black block). */
     fun withoutEmoji(s: String): String {
         val sb = StringBuilder()
         for (cp in s.codePoints().toArray()) {
             val type = Character.getType(cp)
-            val drop = cp >= 0x1F000 || (cp >= 0x100 && (
+            val drop = cp >= 0x1F000 || (cp >= 0x100 && !watchHasSymbol(cp) && (
                 type == Character.OTHER_SYMBOL.toInt() || type == Character.FORMAT.toInt() ||
                     type == Character.NON_SPACING_MARK.toInt() || type == Character.SURROGATE.toInt()))
             if (!drop) sb.appendCodePoint(cp)
@@ -135,14 +143,20 @@ object NotificationFormatter {
         return sb.toString().replace(Regex("[ \\t]{2,}"), " ").trim()
     }
 
-    /** Common emoji as plain-text smileys the watch font can draw. Anything not listed is dropped by [withoutEmoji]. */
+    /** Common emoji as watch symbols or plain-text smileys the watch font can draw. Anything not listed is dropped by [withoutEmoji]. */
     private val SMILEYS: List<Pair<String, String>> = listOf(
+        // Watch symbols first (tested on the watch: ♥ ★ ♪ ♫ and arrows draw correctly).
+        "❤" to "♥", "💕" to "♥♥", "💖" to "♥", "💗" to "♥", "💓" to "♥", "💞" to "♥♥", "💘" to "♥", "💝" to "♥",
+        "💙" to "♥", "💚" to "♥", "💛" to "♥", "💜" to "♥", "🖤" to "♥", "🤍" to "♥", "🧡" to "♥", "🤎" to "♥",
+        "😍" to "♥", "🥰" to "♥", "😻" to "♥",
+        "⭐" to "★", "🌟" to "★", "✨" to "☆", "💫" to "☆",
+        "🎵" to "♪", "🎶" to "♫", "🎼" to "♫",
+        "👉" to "→", "👈" to "←", "👆" to "↑", "👇" to "↓", "➡" to "→", "⬅" to "←", "⬆" to "↑", "⬇" to "↓",
+        "🔴" to "●", "⚫" to "●", "⚪" to "○", "🔶" to "◆", "🔷" to "◆", "🔺" to "▲", "🔻" to "▼",
         "😀" to ":)", "😃" to ":)", "😄" to ":)", "😁" to ":D", "😊" to ":)", "🙂" to ":)", "☺" to ":)", "😆" to "XD",
         "😂" to "XD", "🤣" to "XD", "😅" to ":)", "😉" to ";)", "😢" to ":'(", "😭" to ":'(", "☹" to ":(", "🙁" to ":(",
         "😞" to ":(", "😔" to ":(", "😟" to ":(", "😮" to ":O", "😲" to ":O", "😯" to ":O", "😱" to ":O", "😛" to ":P",
-        "😜" to ";P", "😝" to "XP", "😋" to ":P", "😍" to "<3", "🥰" to "<3", "😘" to ":*", "😗" to ":*", "❤" to "<3",
-        "💕" to "<3", "💖" to "<3", "💗" to "<3", "💙" to "<3", "💚" to "<3", "💛" to "<3", "💜" to "<3", "🖤" to "<3",
-        "🤍" to "<3", "💔" to "</3", "😎" to "B)", "😐" to ":|", "😑" to ":|", "😕" to ":/", "🤔" to ":/", "😡" to ">:(",
+        "😜" to ";P", "😝" to "XP", "😋" to ":P", "😘" to ":*", "😗" to ":*", "💔" to "</3", "😎" to "B)", "😐" to ":|", "😑" to ":|", "😕" to ":/", "🤔" to ":/", "😡" to ">:(",
         "😠" to ">:(", "😇" to "O:)", "😈" to ">:)", "👍" to "(y)", "👎" to "(n)", "👌" to "OK", "🙏" to "(pray)",
         "👏" to "(clap)", "🎉" to "(party)", "🔥" to "(fire)", "✅" to "(ok)", "✔" to "(ok)", "❌" to "(x)", "😴" to "zzz",
     )

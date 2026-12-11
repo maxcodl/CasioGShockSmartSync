@@ -226,7 +226,7 @@ object WatchSettingRegistry {
     private val LABELS = mapOf(
         "hr_measurement" to "Heart rate measurement", "custom_slot" to "Custom face slot", "profile_height_cm" to "Height",
         "profile_weight_kg" to "Weight", "profile_sex" to "Sex", "smart_alarm_window_min" to "Smart alarm window",
-        "vo2max" to "VO2max", "notification_off_at_night" to "Notifications off at night",
+        "vo2max" to "VO2max", "notification_off_at_night" to "Notification off bits (meaning not confirmed)",
     )
 
     /** A short name for the person: "Step goal", "Activity running". */

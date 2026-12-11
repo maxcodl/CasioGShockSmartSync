@@ -59,8 +59,11 @@ class NotificationFormatterTest {
         val s = NotificationStyle()
         assertEquals("Hi :)", NotificationFormatter.clean("Hi 😀", s))
         assertEquals("Hi", NotificationFormatter.clean("Hi 😀", s.copy(emoji = EmojiMode.STRIP)))
-        assertEquals("Cafe Strasse - \"ok\"", NotificationFormatter.clean("Café Straße – “ok”", s))
-        assertEquals("Café", NotificationFormatter.clean("Café", s.copy(transliterate = false)))
+        assertEquals("Cafe Strasse - \"ok\"", NotificationFormatter.clean("Café Straße – “ok”", s.copy(transliterate = true)))
+        assertEquals("Café", NotificationFormatter.clean("Café", s))
+        // Symbols the watch draws stay; emoji become them; ones it cannot draw go.
+        assertEquals("I ♥ you ★ ♪ → ①", NotificationFormatter.clean("I ❤️ you ⭐ 🎵 👉 ①", s))
+        assertEquals("Hi ♥ ♫", NotificationFormatter.clean("Hi ♥ ♫ ☀ ✓", s))
         assertEquals("Hello Bob", NotificationFormatter.clean("Hello Robert", s.copy(replaceRules = listOf(ReplaceRule("robert", "Bob")))))
     }
 

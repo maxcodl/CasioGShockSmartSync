@@ -17,10 +17,12 @@ data class NotificationSettingsUi(
     val message: String? = null,
     val sounds: NotificationSoundCodec.Setting? = null,
     val manager: NotificationManagerCodec.Setting? = null,
+    /** 0x3D index 6: notifications off on the watch (bit 0) and off during an activity (bit 1). */
+    val limits: NotificationManagerCodec.Limits? = null,
 )
 
 /**
- * The Notification settings screen. Reads 0x42 (sounds/vibration) and 0x3D (language, off at night, pop-up size);
+ * The Notification settings screen. Reads 0x42 (sounds/vibration) and 0x3D (language, off switches, pop-up size);
  * every write is read, changed in its decoded fields only, written and read back by [WatchSettingsAccess].
  */
 @HiltViewModel
@@ -42,7 +44,9 @@ class NotificationSettingsViewModel @Inject constructor(private val access: Watc
 
     private suspend fun readAll() {
         val sounds = access.read(NotificationSoundCodec.CODE)?.let { NotificationSoundCodec.parse(it) }
-        val manager = access.read(NotificationManagerCodec.CODE)?.let { NotificationManagerCodec.parse(it) }
+        val managerFrame = access.read(NotificationManagerCodec.CODE)
+        val manager = managerFrame?.let { NotificationManagerCodec.parse(it) }
+        val limits = managerFrame?.let { NotificationManagerCodec.limits(it) }
         _ui.update {
             val failedMessage =
                 if (sounds == null && manager == null) {
@@ -54,6 +58,7 @@ class NotificationSettingsViewModel @Inject constructor(private val access: Watc
             it.copy(
                 sounds = sounds,
                 manager = manager,
+                limits = limits,
                 message = failedMessage,
             )
         }
@@ -73,9 +78,6 @@ class NotificationSettingsViewModel @Inject constructor(private val access: Watc
 
     fun setLanguage(language: Int) =
         managerSetting("Notification language", NotificationManagerCodec.LANGUAGE_BYTES) { NotificationManagerCodec.withLanguage(it, language) }
-
-    fun setOffAtNight(mode: Int) =
-        managerSetting("Off at night", NotificationManagerCodec.NIGHT_BYTES) { NotificationManagerCodec.withOffAtNight(it, mode) }
 
     private fun sound(what: String, touched: Set<Int>, change: (ByteArray) -> ByteArray?) {
         if (_ui.value.working) return
