@@ -15,6 +15,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -71,6 +75,20 @@ private fun ActionsContent(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             maxItemsInEachRow = 2,
         ) { createActionItems(actionsViewModel, pluginRows) }
+        SettingsSection(Sym.TouchApp, "Watch trigger") {
+            var findPhoneTriggersActions by remember {
+                mutableStateOf(actionsViewModel.findPhoneTriggersActions())
+            }
+            org.avmedia.gshockGoogleSync.ui.common.SwitchRow(
+                title = "Find Phone runs actions",
+                subtitle = "When connected, using Find Phone on the watch runs your enabled actions instead of ringing.",
+                checked = findPhoneTriggersActions,
+                onChange = { enabled ->
+                    findPhoneTriggersActions = enabled
+                    actionsViewModel.setFindPhoneTriggersActions(enabled)
+                },
+            )
+        }
         SettingsSection(Sym.Warning, "Emergency") {
             PhoneView(actionsViewModel)
         }

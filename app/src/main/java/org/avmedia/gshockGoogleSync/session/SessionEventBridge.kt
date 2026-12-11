@@ -53,9 +53,13 @@ class SessionEventBridge @Inject constructor(
                 val errorMsg = ProgressEvents.getPayload("ApiError")?.toString() ?: "API Error"
                 sessionManager.onApiError(errorMsg)
             },
-            // The watch's own "Phone finder": ring the phone until the watch ends it, the phone is lifted or 30 s pass.
+            // The watch's own "Phone finder": either ring the phone, or run the Actions tab when enabled.
             EventAction("FindPhone") {
-                org.avmedia.gshockGoogleSync.ui.actions.PhoneFinder.ring(context, sessionManager.activeSession)
+                handleFindPhoneEvent(
+                    triggerActions = org.avmedia.gshockGoogleSync.utils.LocalDataStorage.getFindPhoneTriggersActions(context),
+                    onRunActions = { sessionManager.onRunActionsRequested() },
+                    onRingPhone = { org.avmedia.gshockGoogleSync.ui.actions.PhoneFinder.ring(context, sessionManager.activeSession) },
+                )
             },
             EventAction("FindPhoneStop") {
                 org.avmedia.gshockGoogleSync.ui.actions.PhoneFinder.stop(context)
@@ -71,5 +75,21 @@ class SessionEventBridge @Inject constructor(
         )
 
         subscription = ProgressEvents.subscribe(eventActions)
+    }
+
+    companion object {
+        /** Routes watch Find Phone (0x0A 02) to Actions when configured, otherwise rings this phone. */
+        internal fun handleFindPhoneEvent(
+            triggerActions: Boolean,
+            onRunActions: () -> Unit,
+            onRingPhone: () -> Unit,
+        ) {
+            if (triggerActions) {
+                Timber.i("Watch Find Phone -> running Actions")
+                onRunActions()
+            } else {
+                onRingPhone()
+            }
+        }
     }
 }

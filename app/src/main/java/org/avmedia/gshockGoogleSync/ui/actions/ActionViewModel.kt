@@ -1,9 +1,12 @@
 package org.avmedia.gshockGoogleSync.ui.actions
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import org.avmedia.gshockGoogleSync.ActionContainer
+import org.avmedia.gshockGoogleSync.utils.LocalDataStorage
 import javax.inject.Inject
 
 /**
@@ -51,6 +54,15 @@ class ActionsViewModel @Inject constructor(
         if (action.phoneNumber != number) {
             action.phoneNumber = number
             container.updateAction(action)
+        }
+    }
+
+    fun findPhoneTriggersActions(): Boolean =
+        LocalDataStorage.getFindPhoneTriggersActions(container.appContext)
+
+    fun setFindPhoneTriggersActions(enabled: Boolean) {
+        viewModelScope.launch {
+            LocalDataStorage.setFindPhoneTriggersActions(container.appContext, enabled)
         }
     }
 

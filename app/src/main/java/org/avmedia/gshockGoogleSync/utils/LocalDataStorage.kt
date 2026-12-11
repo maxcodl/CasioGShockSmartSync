@@ -141,6 +141,14 @@ object LocalDataStorage {
         putBoolean(context, "voiceVerbose", value)
     }
 
+    fun getFindPhoneTriggersActions(context: Context): Boolean {
+        return getBoolean(context, "findPhoneTriggersActions")
+    }
+
+    suspend fun setFindPhoneTriggersActions(context: Context, value: Boolean) {
+        putBoolean(context, "findPhoneTriggersActions", value)
+    }
+
     fun getFineTimeAdjustment(context: Context): Int {
         return get(context, "fineTimeAdjustment", "0")?.toIntOrNull() ?: 0
     }
