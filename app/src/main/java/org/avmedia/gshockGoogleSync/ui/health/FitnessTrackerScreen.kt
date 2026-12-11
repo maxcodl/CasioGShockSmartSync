@@ -158,7 +158,10 @@ fun FitnessTrackerScreen(
                         AppText(ui.actionNote, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (hc.availability == HealthConnectAvailability.AVAILABLE) {
+                        // Only while some permission is still missing.
+                        if (hc.availability == HealthConnectAvailability.AVAILABLE &&
+                            !hc.grantedPermissions.containsAll(HealthConnectLocalSync.ALL_PERMISSIONS)
+                        ) {
                             AppButton(
                                 text = "Grant HC Access",
                                 onClick = { hcPermissionLauncher.launch(HealthConnectLocalSync.ALL_PERMISSIONS) },
