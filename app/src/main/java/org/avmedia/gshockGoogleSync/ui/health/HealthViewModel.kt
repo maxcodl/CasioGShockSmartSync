@@ -135,7 +135,8 @@ class HealthViewModel @Inject constructor(
     private val watchFeatureManager: IWatchFeatureManager,
     private val actionContainer: ActionContainer,
     private val sessionManager: org.avmedia.gshockGoogleSync.session.SessionManager,
-    @param:ApplicationContext private val appContext: Context
+    @param:ApplicationContext private val appContext: Context,
+    private val settingsAccess: org.avmedia.gshockGoogleSync.ui.watchhealth.WatchSettingsAccess,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HealthState())
@@ -196,12 +197,36 @@ class HealthViewModel @Inject constructor(
         )
     }
 
+    private fun isMoveWatch() = org.avmedia.gshockapi.WatchInfo.isMoveFamily(org.avmedia.gshockapi.WatchInfo.name)
+
+    /** Move watches keep the step goal in 0x43 and height/weight in 0x45 (not 0x2D, which they answer with zeros). */
+    private suspend fun readMoveProfile(): ExerciseProfile? {
+        val goal = settingsAccess.read(org.avmedia.gshockapi.io.StepGoalCodec.CODE)?.let { org.avmedia.gshockapi.io.StepGoalCodec.parse(it) }
+        val body = settingsAccess.read(org.avmedia.gshockapi.io.ProfileCodec.CODE)?.let { org.avmedia.gshockapi.io.ProfileCodec.parse(it) }
+        if (goal == null && body == null) return null
+        return ExerciseProfile(stepGoal = goal ?: 0, height = body?.heightCm ?: 0, weight = body?.weightKg ?: 0)
+    }
+
+    private suspend fun saveMoveProfile(profile: ExerciseProfile): Boolean {
+        val ok = { r: org.avmedia.gshockapi.io.SettingWriteResult -> r !is org.avmedia.gshockapi.io.SettingWriteResult.Failed }
+        val goal = settingsAccess.update(org.avmedia.gshockapi.io.StepGoalCodec.CODE, org.avmedia.gshockapi.io.StepGoalCodec.BYTES,
+            change = { org.avmedia.gshockapi.io.StepGoalCodec.withSteps(it, profile.stepGoal) })
+        val body = settingsAccess.update(org.avmedia.gshockapi.io.ProfileCodec.CODE, org.avmedia.gshockapi.io.ProfileCodec.BYTES,
+            change = { org.avmedia.gshockapi.io.ProfileCodec.withHeightAndWeight(it, profile.height, profile.weight) })
+        if (!ok(goal) || !ok(body)) return false
+        _state.update { applyExerciseProfileState(it, profile) }
+        return true
+    }
+
     suspend fun readExerciseProfile(): ExerciseProfile? =
         if (isDwH5600()) H5600_AVERAGE_PROFILE
+        else if (isMoveWatch()) runCatching { readMoveProfile() }.getOrNull()
         else runCatching { api.getExerciseProfile() }.getOrNull()
 
     suspend fun saveExerciseProfile(profile: ExerciseProfile): Boolean =
-        if (isDwH5600()) false else runCatching {
+        if (isDwH5600()) false
+        else if (isMoveWatch()) runCatching { saveMoveProfile(profile) }.getOrDefault(false)
+        else runCatching {
             val setProfileAction =
                 actionContainer.getAction(ActionContainer.SetExerciseProfileAction::class.java)
             if (!setProfileAction.shouldRun(ActionContainer.RunEnvironment.DIRECT_INVOCATION)) {

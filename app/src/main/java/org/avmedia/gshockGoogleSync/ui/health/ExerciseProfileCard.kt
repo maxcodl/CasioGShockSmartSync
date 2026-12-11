@@ -54,12 +54,10 @@ fun ExerciseProfileCard(
     val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("profile_units", android.content.Context.MODE_PRIVATE)
     // Same unit choice as the profile dialog.
     var imperialLocale by remember { mutableStateOf(prefs.getBoolean("imperial", isImperialLocale())) }
-    // The Move watches keep the profile in another layout that is not decoded yet: read only, no save.
-    val profileReadable = remember { !org.avmedia.gshockapi.WatchInfo.isMoveFamily(org.avmedia.gshockapi.WatchInfo.name) }
 
     LaunchedEffect(state.stepGoal, state.height, state.weight) {
         isLoading = true
-        val profile = if (profileReadable) healthViewModel.readExerciseProfile() else null
+        val profile = healthViewModel.readExerciseProfile()
         val goal = profile?.stepGoal ?: state.stepGoal
         val heightCm = profile?.height ?: state.height
         val weightKg = profile?.weight ?: state.weight
@@ -156,14 +154,6 @@ fun ExerciseProfileCard(
                     Text(if (imperialLocale) "Use cm and kg" else "Use inches and pounds")
                 }
 
-                if (!profileReadable) {
-                    Text(
-                        text = "This watch keeps these values in a format the app cannot read yet. Set them on the watch.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
                 if (profileError != null) {
                     Text(
                         text = profileError ?: "",
@@ -176,7 +166,7 @@ fun ExerciseProfileCard(
 
                 AppButton(
                     text = stringResource(id = R.string.save),
-                    enabled = profileReadable && isModified && !isSaving,
+                    enabled = isModified && !isSaving,
                     onClick = {
                         val parsedStepGoal = profileStepGoalText.toIntOrNull()
                         val parsedHeight = profileHeightText.toIntOrNull()

@@ -40,7 +40,17 @@ data class MoveControlsUi(
     val lightDuration: String? = null,
     val buzzerType: Int? = null,
     val inspectedRegisters: Map<Int, String> = emptyMap(),
+    /** True once the first read finished: from then on a control whose value is still unknown is not shown. */
+    val loaded: Boolean = false,
+    /** Whether the watch answered the buzzer (0x4C) and run-ping (0x48) codes; "FF 81" means it does not have them. */
+    val hasBuzzer: Boolean = false,
+    val hasRunPing: Boolean = false,
+    /** Controls the watch took but did not keep (read back unchanged): removed from the screen. */
+    val hidden: Set<String> = emptySet(),
 )
+
+/** A frame the watch really answered with, not its "FF 81 <code>" = not supported. */
+private fun ByteArray?.answered(code: Int): Boolean = this != null && size > 1 && (this[0].toInt() and 0xFF) == code
 
 /**
  * Watch control panel for Move / G-SQUAD and multi-sensor G-SHOCK models.
@@ -89,10 +99,14 @@ class MoveControlsViewModel private constructor(
             val basicFrame = access.read(BasicHealthFieldsCodec.CODE)
             val lightFrame = access.read(LightSettingsCodec.CODE)
             val buzzerFrame = access.read(MoveSettingCodecs.SYNCHRONOUS_BUZZER_CODE)
+            val runFrame = access.read(MoveSettingCodecs.RUN_LOCATION_CODE)
 
             _ui.update {
                 it.copy(
                     working = false,
+                    loaded = true,
+                    hasBuzzer = buzzerFrame.answered(MoveSettingCodecs.SYNCHRONOUS_BUZZER_CODE),
+                    hasRunPing = runFrame.answered(MoveSettingCodecs.RUN_LOCATION_CODE),
                     watchName = WatchInfo.name,
                     bleAlerts = bleFrame?.let(MoveSettingCodecs::parseBleAlertFlags),
                     bleConnection = bleFrame?.let(MoveSettingCodecs::parseBleConnectionSettings),
@@ -114,67 +128,67 @@ class MoveControlsViewModel private constructor(
     }
 
     fun setBleAutoReconnect(enabled: Boolean) {
-        updateBle(MoveSettingCodecs.BLE_RECONNECT_BYTES) {
+        updateBle(MoveSettingCodecs.BLE_RECONNECT_BYTES, KEY_RECONNECT) {
             MoveSettingCodecs.withBleAutoReconnectEnabled(it, enabled)
         }
     }
 
     fun setBleReconnectTime(hour: Int, minute: Int) {
-        updateBle(MoveSettingCodecs.BLE_RECONNECT_BYTES) {
+        updateBle(MoveSettingCodecs.BLE_RECONNECT_BYTES, KEY_RECONNECT) {
             MoveSettingCodecs.withBleAutoReconnectTime(it, hour, minute)
         }
     }
 
     fun setBleHighPerformance(enabled: Boolean) {
-        updateBle(MoveSettingCodecs.BLE_PERF_BYTES) {
+        updateBle(MoveSettingCodecs.BLE_PERF_BYTES, KEY_FAST_SYNC) {
             MoveSettingCodecs.withBleHighPerformanceMode(it, enabled)
         }
     }
 
     fun setBleCallAlert(level: Int) {
-        updateBle(MoveSettingCodecs.BLE_FLAG_BYTE_1) {
+        updateBle(MoveSettingCodecs.BLE_FLAG_BYTE_1, KEY_ALERTS) {
             MoveSettingCodecs.withBleCallAlert(it, level)
         }
     }
 
     fun setBleMailAlert(level: Int) {
-        updateBle(MoveSettingCodecs.BLE_FLAG_BYTE_1) {
+        updateBle(MoveSettingCodecs.BLE_FLAG_BYTE_1, KEY_ALERTS) {
             MoveSettingCodecs.withBleMailAlert(it, level)
         }
     }
 
     fun setBleSnsAlert(level: Int) {
-        updateBle(MoveSettingCodecs.BLE_FLAG_BYTE_3) {
+        updateBle(MoveSettingCodecs.BLE_FLAG_BYTE_3, KEY_ALERTS) {
             MoveSettingCodecs.withBleSnsAlert(it, level)
         }
     }
 
     fun setBleVibration(strength: Int) {
-        updateBle(MoveSettingCodecs.BLE_FLAG_BYTE_4) {
+        updateBle(MoveSettingCodecs.BLE_FLAG_BYTE_4, KEY_ALERTS) {
             MoveSettingCodecs.withBleAlertVibration(it, strength)
         }
     }
 
     fun setHrMode(mode: Int) {
-        updateCode(HeartRateSettingCodec.CODE, HeartRateSettingCodec.MODE_BYTES) {
+        updateCode(HeartRateSettingCodec.CODE, HeartRateSettingCodec.MODE_BYTES, KEY_HR) {
             HeartRateSettingCodec.withMode(it, mode)
         }
     }
 
     fun setStepReminder(enabled: Boolean) {
-        updateCode(BasicHealthFieldsCodec.CODE, BasicHealthFieldsCodec.FLAGS_BYTES) {
+        updateCode(BasicHealthFieldsCodec.CODE, BasicHealthFieldsCodec.FLAGS_BYTES, KEY_STEP_REMINDER) {
             BasicHealthFieldsCodec.withStepReminder(it, enabled)
         }
     }
 
     fun setLengthUnit(unit: LengthUnit) {
-        updateCode(BasicHealthFieldsCodec.CODE, BasicHealthFieldsCodec.FLAGS_BYTES) {
+        updateCode(BasicHealthFieldsCodec.CODE, BasicHealthFieldsCodec.FLAGS_BYTES, KEY_UNIT) {
             BasicHealthFieldsCodec.withUnit(it, unit)
         }
     }
 
     fun setAutoLight(enabled: Boolean) {
-        updateCode(LightSettingsCodec.CODE, LightSettingsCodec.AUTO_LIGHT_BYTES) {
+        updateCode(LightSettingsCodec.CODE, LightSettingsCodec.AUTO_LIGHT_BYTES, KEY_AUTO_LIGHT) {
             LightSettingsCodec.withAutoLight(it, enabled)
         }
     }
@@ -228,7 +242,10 @@ class MoveControlsViewModel private constructor(
     }
 
     fun inspectMoveRegisters() {
-        val moveCodes = listOf(0x11, 0x1A, 0x20, 0x2E, 0x35, 0x37, 0x38, 0x3D, 0x3E, 0x40, 0x48, 0x4A, 0x4C, 0x52, 0x54, 0x55, 0x58, 0x59, 0x80, 0x82, 0x83, 0x84)
+        // Every readable code of the command table that needs no option byte (those with options are refused and only add waits).
+        val moveCodes = org.avmedia.gshockapi.casio.CommandTable.specs
+            .filter { s -> s.read?.let { it.options.first == 0 || it.fixedOption != null } == true }
+            .map { it.code }
         viewModelScope.launch(ioDispatcher) {
             _ui.update { it.copy(working = true, statusMessage = "Reading Move register map...") }
             val out = LinkedHashMap<Int, String>()
@@ -250,26 +267,43 @@ class MoveControlsViewModel private constructor(
 
     fun cachedRawHex(): Map<String, String> = RawSettings.shared.values()
 
-    private fun updateBle(touched: Set<Int>, transform: (ByteArray) -> ByteArray?) {
-        updateCode(MoveSettingCodecs.BLE_CODE, touched, transform)
+    private fun updateBle(touched: Set<Int>, key: String, transform: (ByteArray) -> ByteArray?) {
+        updateCode(MoveSettingCodecs.BLE_CODE, touched, key, transform)
     }
 
+    /**
+     * Writes one change and reads it back. When the watch answers but did not keep the change (the GBD-200 ignores the
+     * Move alert bits, for example), [key]'s control is removed from the screen instead of looking like it works.
+     */
     private fun updateCode(
         code: Int,
         touched: Set<Int>,
+        key: String,
         transform: (ByteArray) -> ByteArray?,
     ) {
         viewModelScope.launch(ioDispatcher) {
             _ui.update { it.copy(working = true) }
             val result = access.update(code, touched, change = transform)
+            val ignored = result is SettingWriteResult.Failed && !result.message.contains("Try again")
             val msg = when (result) {
-                SettingWriteResult.Done -> "Saved 0x%02X to watch.".format(code)
-                SettingWriteResult.Written -> "Sent 0x%02X to watch (read-back skipped).".format(code)
-                SettingWriteResult.Unchanged -> "Already matches watch (0x%02X).".format(code)
-                is SettingWriteResult.Failed -> result.message
+                SettingWriteResult.Done -> "Saved on the watch."
+                SettingWriteResult.Written -> "Sent. The watch did not confirm it."
+                SettingWriteResult.Unchanged -> "Already set."
+                is SettingWriteResult.Failed -> if (ignored) "Your watch does not support this, so it was removed." else result.message
             }
+            if (ignored) _ui.update { it.copy(hidden = it.hidden + key) }
             refreshAfterWrite(msg)
         }
+    }
+
+    companion object {
+        const val KEY_RECONNECT = "reconnect"
+        const val KEY_FAST_SYNC = "fast_sync"
+        const val KEY_ALERTS = "alerts"
+        const val KEY_HR = "hr"
+        const val KEY_STEP_REMINDER = "step_reminder"
+        const val KEY_UNIT = "unit"
+        const val KEY_AUTO_LIGHT = "auto_light"
     }
 
     private suspend fun refreshAfterWrite(msg: String) {
