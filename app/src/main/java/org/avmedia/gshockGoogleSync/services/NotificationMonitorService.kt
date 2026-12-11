@@ -56,16 +56,15 @@ class NotificationMonitorService : NotificationListenerService() {
         // are not actionable alerts and would buzz the watch unexpectedly; incoming calls are kept.
         val n = sbn.notification
         if (sbn.packageName == packageName) return
-        if (n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0 &&
-            n.category != Notification.CATEGORY_CALL
-        ) return
+        val ringing = isRingingCall(n)
+        if (n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0 && !ringing) return
         val importance = importanceOf(sbn)
         if (importance in 0 until NotificationManager.IMPORTANCE_DEFAULT) return
         // The connected watch's own choice: all apps (upstream's behaviour), only the chosen ones, or off. One App log
         // line per notification (app, sent or skipped and why); a watch without notifications gets nothing.
         // A ringing call (WhatsApp, dialer) is posted as ongoing: the policy must not skip it as a status notice.
         val ongoing = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE
-        val flags = if (n.category == Notification.CATEGORY_CALL) n.flags and ongoing.inv() else n.flags
+        val flags = if (ringing) n.flags and ongoing.inv() else n.flags
         val posted = PostedNotification(sbn.packageName, flags, importance)
         if (!forwarder(applicationContext).decide(posted, getAppName(sbn.packageName), packageName)) return
 
@@ -175,7 +174,18 @@ class NotificationMonitorService : NotificationListenerService() {
     private fun classifyNotificationType(
         packageName: String,
         notification: Notification
-    ): NotificationType = classify(packageName, notification.category)
+    ): NotificationType = classify(packageName, if (isRingingCall(notification)) Notification.CATEGORY_CALL else notification.category)
+
+    /**
+     * A ringing incoming call. Chat apps (WhatsApp) post it with the call style template and a call type, not always with
+     * the "call" category. Call type 1 is incoming; 2 (ongoing) and 3 (screening) are not ringing.
+     */
+    private fun isRingingCall(n: Notification): Boolean {
+        val callType = n.extras.getInt("android.callType", 0)
+        if (callType != 0) return callType == 1
+        return n.category == Notification.CATEGORY_CALL ||
+            n.extras.getString(Notification.EXTRA_TEMPLATE).orEmpty().endsWith("CallStyle")
+    }
 
     companion object {
         private val dialers = setOf(
