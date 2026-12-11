@@ -126,10 +126,10 @@ fun MoveControlsScreen(
                 SettingsGroup {
                     face.forEachIndexed { slot, value ->
                         if (slot > 0) GroupDivider()
-                        ValueRow(title = "Place ${slot + 1}", value = "Field $value", onClick = { if (!ui.working) pickingSlot = slot })
+                        ValueRow(title = "Place ${slot + 1}", value = MoveSettingCodecs.runFaceFieldName(value), onClick = { if (!ui.working) pickingSlot = slot })
                     }
                     Text(
-                        text = "Field names are not known yet. After a change, look at the run screen on the watch.",
+                        text = "Places 1-3 are the first run page, 4-6 the second, 7-9 the third. Names with a ? are not confirmed yet: after picking one, check the watch.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp),
@@ -215,15 +215,9 @@ fun MoveControlsScreen(
                 item(key = "watch_info") {
                     SectionHeader(Sym.Info, "Watch info", subtitle = "Firmware numbers")
                     SettingsGroup {
-                        listOf(
-                            "DST rule" to v.dstRule,
-                            "DST ID" to v.dstId,
-                            "Module (factory)" to v.moduleFactory,
-                            "Module ROM" to v.moduleRom,
-                            "Bluetooth version" to v.bleVersion,
-                        ).forEachIndexed { n, (label, value) ->
+                        v.labelled().forEachIndexed { n, (label, watchName, hex) ->
                             if (n > 0) GroupDivider()
-                            InfoLine(label, "%02X".format(value))
+                            InfoLine(label, "$watchName $hex")
                         }
                     }
                 }
@@ -306,7 +300,7 @@ private fun RunFieldDialog(place: Int, current: Int?, onDismiss: () -> Unit, onP
         text = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MoveSettingCodecs.RUN_FACE_VALUES.forEach { v ->
-                    FilterChip(selected = v == current, onClick = { onPick(v) }, label = { Text("Field $v") })
+                    FilterChip(selected = v == current, onClick = { onPick(v) }, label = { Text(MoveSettingCodecs.runFaceFieldName(v)) })
                 }
             }
         },
