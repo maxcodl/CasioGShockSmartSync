@@ -585,7 +585,8 @@ class PluginHub @Inject constructor(
         fun typeOf(kind: NotificationKind): NotificationType = when (kind) {
             NotificationKind.MESSAGE -> NotificationType.MESSAGE
             NotificationKind.CALENDAR -> NotificationType.CALENDAR
-            NotificationKind.EMAIL -> NotificationType.EMAIL
+            // Category 6 is e-mail on the watch (3 would show as voicemail).
+            NotificationKind.EMAIL -> NotificationType.EMAIL_SMS
             NotificationKind.CALL -> NotificationType.PHONE_CALL
             NotificationKind.GENERIC -> NotificationType.GENERIC
         }

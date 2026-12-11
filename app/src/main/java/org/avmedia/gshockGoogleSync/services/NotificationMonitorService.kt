@@ -76,7 +76,9 @@ class NotificationMonitorService : NotificationListenerService() {
                 if (lastSent.size > 200) lastSent.clear()
                 if (lastSent.put(sbn.key, signature) == signature) return@onSuccess
                 Timber.i("Notification received: $notificationInfo")
-                createAppNotification(notificationInfo)
+                // Our own id, kept per key, so the watch's entry can be removed when the phone's notification goes away.
+                createAppNotification(notificationInfo).copy(id = org.avmedia.gshockapi.NotificationIds.next())
+                    .also { if (sentIds.size > 200) sentIds.clear(); sentIds[sbn.key] = it.id }
                     .let { appNotification ->
                         ProgressEvents.onNext("AppNotification", appNotification)
                     }
@@ -137,8 +139,20 @@ class NotificationMonitorService : NotificationListenerService() {
     /** What was last sent for each notification key: an update that changed nothing the person sees is not sent again. */
     private val lastSent = HashMap<String, Int>()
 
+    /** The watch id of the last notification sent for each key. */
+    private val sentIds = HashMap<String, Int>()
+
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         lastSent.remove(sbn.key)
+        // Dismissed or answered on the phone (a ringing call that ended too): remove it from the watch's list as well.
+        val id = sentIds.remove(sbn.key) ?: return
+        if (!sessionManager.isReady) return
+        val shows = org.avmedia.gshockGoogleSync.notifications.PhoneNotificationForwarder.watchShows(
+            org.avmedia.gshockapi.ble.Connection.serviceFound(org.avmedia.gshockapi.ble.GetSetMode.NOTIFY),
+        )
+        if (!shows) return
+        Timber.i("Notification removed on the phone, deleting watch entry $id")
+        org.avmedia.gshockapi.casio.NotificationSender.delete(id)
     }
 
     private fun getAppName(packageName: String): String {
@@ -151,14 +165,21 @@ class NotificationMonitorService : NotificationListenerService() {
         }
     }
 
-    private val knownAppCategories = mapOf(
-        "com.google.android.dialer" to NotificationType.PHONE_CALL,
-        "com.samsung.android.dialer" to NotificationType.PHONE_CALL,
-        "com.android.dialer" to NotificationType.PHONE_CALL,
-        "com.android.incallui" to NotificationType.PHONE_CALL,
+    private fun classifyNotificationType(
+        packageName: String,
+        notification: Notification
+    ): NotificationType = classify(packageName, notification.category)
+
+    companion object {
+        private val dialers = setOf(
+            "com.google.android.dialer", "com.samsung.android.dialer", "com.android.dialer", "com.android.incallui",
+        )
+
+        private val knownAppCategories = mapOf(
         "com.google.android.calendar" to NotificationType.CALENDAR,
-        "com.google.android.gm" to NotificationType.EMAIL,
-        "com.microsoft.office.outlook" to NotificationType.EMAIL,
+        // The watch's category 6 is e-mail; 3 (NotificationType.EMAIL) shows as voicemail.
+        "com.google.android.gm" to NotificationType.EMAIL_SMS,
+        "com.microsoft.office.outlook" to NotificationType.EMAIL_SMS,
         "com.whatsapp" to NotificationType.MESSAGE,
         "org.thoughtcrime.securesms" to NotificationType.MESSAGE,
         "org.telegram.messenger" to NotificationType.MESSAGE,
@@ -172,25 +193,23 @@ class NotificationMonitorService : NotificationListenerService() {
         "com.linkedin.android" to NotificationType.GENERIC      // Social
     )
 
-    private fun classifyNotificationType(
-        packageName: String,
-        notification: Notification
-    ): NotificationType {
-        // First check known apps
-        knownAppCategories[packageName]?.let { return it }
-
-        // Then check notification category
-        return when (notification.category) {
-            Notification.CATEGORY_EMAIL -> NotificationType.EMAIL
-            Notification.CATEGORY_MESSAGE -> NotificationType.MESSAGE
-            Notification.CATEGORY_EVENT -> NotificationType.CALENDAR
-            Notification.CATEGORY_SOCIAL -> NotificationType.GENERIC
-            Notification.CATEGORY_CALL -> NotificationType.PHONE_CALL
-            else -> NotificationType.GENERIC
+        /**
+         * The watch category for a phone notification. The watch reads 1 as an incoming call, 2 as a missed call, 4 as a
+         * chat, 5 as schedule and alarm, 6 as e-mail, 0 as other. A ringing call (category "call") is 1; a dialer's other
+         * notices are missed calls (2).
+         */
+        internal fun classify(packageName: String, category: String?): NotificationType {
+            if (category == Notification.CATEGORY_CALL) return NotificationType.PHONE_CALL_URGENT
+            if (packageName in dialers || category == "missed_call") return NotificationType.PHONE_CALL
+            knownAppCategories[packageName]?.let { return it }
+            return when (category) {
+                Notification.CATEGORY_EMAIL -> NotificationType.EMAIL_SMS
+                Notification.CATEGORY_MESSAGE -> NotificationType.MESSAGE
+                Notification.CATEGORY_EVENT, Notification.CATEGORY_ALARM, Notification.CATEGORY_REMINDER -> NotificationType.CALENDAR
+                else -> NotificationType.GENERIC
+            }
         }
-    }
 
-    companion object {
         private var isBound = false
 
         @Volatile private var shared: org.avmedia.gshockGoogleSync.notifications.PhoneNotificationForwarder? = null
