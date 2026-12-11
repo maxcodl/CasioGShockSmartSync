@@ -63,7 +63,10 @@ class NotificationMonitorService : NotificationListenerService() {
         if (importance in 0 until NotificationManager.IMPORTANCE_DEFAULT) return
         // The connected watch's own choice: all apps (upstream's behaviour), only the chosen ones, or off. One App log
         // line per notification (app, sent or skipped and why); a watch without notifications gets nothing.
-        val posted = PostedNotification(sbn.packageName, sbn.notification.flags, importance)
+        // A ringing call (WhatsApp, dialer) is posted as ongoing: the policy must not skip it as a status notice.
+        val ongoing = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE
+        val flags = if (n.category == Notification.CATEGORY_CALL) n.flags and ongoing.inv() else n.flags
+        val posted = PostedNotification(sbn.packageName, flags, importance)
         if (!forwarder(applicationContext).decide(posted, getAppName(sbn.packageName), packageName)) return
 
         // A group's summary only repeats its messages, which are posted on their own.
