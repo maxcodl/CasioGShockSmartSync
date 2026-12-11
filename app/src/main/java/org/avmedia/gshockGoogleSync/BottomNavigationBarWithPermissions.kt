@@ -298,6 +298,7 @@ fun BottomNavigationBarWithPermissions(
                     onOpenTide = { navController.navigate(Screens.Tide.route) },
                     onOpenMoveControls = { navController.navigate(Screens.MoveControls.route) },
                     onOpenDeveloperLogs = { navController.navigate(Screens.DeveloperLogs.route) },
+                    onOpenNotificationStyle = { navController.navigate(Screens.NotificationStyle.route) },
                 )
             }
             composable(Screens.Plugins.route) {
@@ -327,6 +328,9 @@ fun BottomNavigationBarWithPermissions(
             }
             composable(Screens.WatchHealth.route) {
                 WatchHealthSettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Screens.NotificationStyle.route) {
+                org.avmedia.gshockGoogleSync.ui.settings.NotificationCustomizeScreen(onBack = { navController.popBackStack() })
             }
             composable(Screens.NotificationSettings.route) {
                 NotificationSettingsScreen(onBack = { navController.popBackStack() })

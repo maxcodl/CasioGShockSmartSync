@@ -16,6 +16,7 @@ sealed class Screens(val route: String) {
     data object Plugins : Screens("Plugins")
     data object About : Screens("About")
     data object DeveloperLogs : Screens("DeveloperLogs")
+    data object NotificationStyle : Screens("NotificationStyle")
     data object WatchHealth : Screens("WatchHealth")
     data object NotificationSettings : Screens("NotificationSettings")
     data object MoveControls : Screens("MoveControls")

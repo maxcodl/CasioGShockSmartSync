@@ -55,7 +55,7 @@ import org.avmedia.gshockapi.WatchInfo
  * apps, or Off. Each watch has its own choice and app list. A watch that cannot show notifications has no such setting.
  */
 @Composable
-fun PhoneNotificationsCard() {
+fun PhoneNotificationsCard(onCustomize: () -> Unit = {}) {
     val context = LocalContext.current
     val watch = remember { CurrentWatch.key() }
     val liveSupported = remember(watch) {
@@ -74,6 +74,7 @@ fun PhoneNotificationsCard() {
     PhoneNotificationsContent(
         mode, allowed.size, { mode = it; settings.setMode(watch, it) }, { picking = true },
         warning = warning, onOpenAccess = { NotificationAccess.openSettings(context) },
+        onCustomize = onCustomize,
     )
     if (picking) {
         // The app list is read off the main thread, once per app session: the picker opens at once with a spinner.
@@ -94,6 +95,7 @@ fun PhoneNotificationsContent(
     onChoose: () -> Unit,
     warning: String? = null,
     onOpenAccess: () -> Unit = {},
+    onCustomize: () -> Unit = {},
 ) {
     org.avmedia.gshockGoogleSync.ui.common.AccordionCard(
         org.avmedia.gshockGoogleSync.ui.common.Sym.Vibration, "Phone notifications", subtitle = mode.label,
@@ -156,6 +158,13 @@ fun PhoneNotificationsContent(
                         )
                     }
                 }
+            }
+            if (mode != PhoneNotificationMode.OFF) {
+                org.avmedia.gshockGoogleSync.ui.common.TonalAppButton(
+                    text = "Notification style (layout, emoji, quiet hours...)",
+                    onClick = onCustomize,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             Text(
                 "Home Assistant messages are separate.",

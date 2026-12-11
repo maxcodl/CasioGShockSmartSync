@@ -76,12 +76,15 @@ class NotificationMonitorService : NotificationListenerService() {
                 if (lastSent.size > 200) lastSent.clear()
                 if (lastSent.put(sbn.key, signature) == signature) return@onSuccess
                 Timber.i("Notification received: $notificationInfo")
+                val style = org.avmedia.gshockGoogleSync.notifications.NotificationStyleStore.load(applicationContext)
+                org.avmedia.gshockGoogleSync.notifications.NotificationFormatter.skipReason(notificationInfo, style, java.time.LocalTime.now())?.let {
+                    org.avmedia.gshockGoogleSync.log.AppLog.log(org.avmedia.gshockGoogleSync.log.LogSource.App, "Notification from ${notificationInfo.appName} not sent: $it")
+                    return@onSuccess
+                }
                 // Our own id, kept per key, so the watch's entry can be removed when the phone's notification goes away.
-                createAppNotification(notificationInfo).copy(id = org.avmedia.gshockapi.NotificationIds.next())
-                    .also { if (sentIds.size > 200) sentIds.clear(); sentIds[sbn.key] = it.id }
-                    .let { appNotification ->
-                        ProgressEvents.onNext("AppNotification", appNotification)
-                    }
+                val id = send(notificationInfo, style)
+                if (sentIds.size > 200) sentIds.clear()
+                sentIds[sbn.key] = id
             }
             .onFailure { error ->
                 Timber.e(error, "Error processing notification")
@@ -147,6 +150,7 @@ class NotificationMonitorService : NotificationListenerService() {
         // Dismissed or answered on the phone (a ringing call that ended too): remove it from the watch's list as well.
         val id = sentIds.remove(sbn.key) ?: return
         if (!sessionManager.isReady) return
+        if (!org.avmedia.gshockGoogleSync.notifications.NotificationStyleStore.load(applicationContext).deleteOnDismiss) return
         val shows = org.avmedia.gshockGoogleSync.notifications.PhoneNotificationForwarder.watchShows(
             org.avmedia.gshockapi.ble.Connection.serviceFound(org.avmedia.gshockapi.ble.GetSetMode.NOTIFY),
         )
@@ -258,74 +262,22 @@ class NotificationMonitorService : NotificationListenerService() {
             context.startActivity(intent)
         }
 
-        /** [s] cut to at most [maxBytes] UTF-8 bytes (never in the middle of a character), ending in ".." when cut. */
-        internal fun truncateUtf8(s: String, maxBytes: Int): String {
-            if (s.toByteArray(Charsets.UTF_8).size <= maxBytes) return s
-            val room = maxBytes - 2
-            var out = StringBuilder()
-            var used = 0
-            for (cp in s.codePoints().toArray()) {
-                val ch = String(Character.toChars(cp))
-                val n = ch.toByteArray(Charsets.UTF_8).size
-                if (used + n > room) break
-                out.append(ch); used += n
-            }
-            return out.toString() + ".."
-        }
+        /** [s] ready for the watch screen with the default style: smileys as text, other emoji removed. */
+        internal fun watchSafe(s: String): String =
+            org.avmedia.gshockGoogleSync.notifications.NotificationFormatter.clean(s, org.avmedia.gshockGoogleSync.notifications.NotificationStyle())
 
-        /** [s] without emoji, symbols and invisible joiners: the watch font has no glyph for them and draws a black block. */
-        internal fun withoutEmoji(s: String): String {
-            val sb = StringBuilder()
-            for (cp in s.codePoints().toArray()) {
-                val type = Character.getType(cp)
-                val drop = cp >= 0x1F000 || (cp >= 0x100 && (
-                    type == Character.OTHER_SYMBOL.toInt() || type == Character.FORMAT.toInt() ||
-                        type == Character.NON_SPACING_MARK.toInt() || type == Character.SURROGATE.toInt()))
-                if (!drop) sb.appendCodePoint(cp)
-            }
-            return sb.toString().replace(Regex("[ \\t]{2,}"), " ").trim()
-        }
+        fun isMoveWatch() = org.avmedia.gshockapi.WatchInfo.protocol === org.avmedia.gshockapi.protocols.MoveProtocol
 
-        /** Common emoji as plain-text smileys the watch font can draw. Anything not listed is dropped by [withoutEmoji]. */
-        private val SMILEYS: List<Pair<String, String>> = listOf(
-            "😀" to ":)", "😃" to ":)", "😄" to ":)", "😁" to ":D", "😊" to ":)", "🙂" to ":)", "☺" to ":)", "😆" to "XD",
-            "😂" to "XD", "🤣" to "XD", "😅" to ":)", "😉" to ";)", "😢" to ":'(", "😭" to ":'(", "☹" to ":(", "🙁" to ":(",
-            "😞" to ":(", "😔" to ":(", "😟" to ":(", "😮" to ":O", "😲" to ":O", "😯" to ":O", "😱" to ":O", "😛" to ":P",
-            "😜" to ";P", "😝" to "XP", "😋" to ":P", "😍" to "<3", "🥰" to "<3", "😘" to ":*", "😗" to ":*", "❤" to "<3",
-            "💕" to "<3", "💖" to "<3", "💗" to "<3", "💙" to "<3", "💚" to "<3", "💛" to "<3", "💜" to "<3", "🖤" to "<3",
-            "🤍" to "<3", "💔" to "</3", "😎" to "B)", "😐" to ":|", "😑" to ":|", "😕" to ":/", "🤔" to ":/", "😡" to ">:(",
-            "😠" to ">:(", "😇" to "O:)", "😈" to ">:)", "👍" to "(y)", "👎" to "(n)", "👌" to "OK", "🙏" to "(pray)",
-            "👏" to "(clap)", "🎉" to "(party)", "🔥" to "(fire)", "✅" to "(ok)", "✔" to "(ok)", "❌" to "(x)", "😴" to "zzz",
-        )
+        fun createAppNotification(
+            raw: NotificationInfo,
+            style: org.avmedia.gshockGoogleSync.notifications.NotificationStyle = org.avmedia.gshockGoogleSync.notifications.NotificationStyle(),
+        ): AppNotification = org.avmedia.gshockGoogleSync.notifications.NotificationFormatter.format(raw, style, isMoveWatch())
 
-        internal fun emojiToText(s: String): String =
-            SMILEYS.fold(s) { acc, (emoji, text) -> if (emoji in acc) acc.replace(emoji, " $text ") else acc }
-
-        /** [s] ready for the watch screen: smileys as text, other emoji removed. */
-        internal fun watchSafe(s: String): String = withoutEmoji(emojiToText(s))
-
-        fun createAppNotification(raw: NotificationInfo): AppNotification {
-            val isMove = org.avmedia.gshockapi.WatchInfo.protocol === org.avmedia.gshockapi.protocols.MoveProtocol
-            // No Casio watch font has emoji glyphs, so every watch gets the cleaned text.
-            val info = raw.copy(title = watchSafe(raw.title), text = watchSafe(raw.text))
-            // Move-family watches (GBD-200 ...) show the first two lines on the watch. Messages get the sender in the first
-            // line and a 20 byte preview in the second, so the message reads at a glance. Everything else (calls, e-mail,
-            // other apps) keeps the app name in the first line and the title in the second.
-            val move = isMove && info.type == NotificationType.MESSAGE && info.text.isNotBlank()
-            val firstLine = if (move) info.title.ifBlank { info.appName } else info.appName
-            val titleLine = if (move) truncateUtf8(info.text.replace('\n', ' '), 20) else info.title
-            return AppNotification(
-                title = titleLine,
-                text = info.text,
-                // Move watches: the app name goes in the subtitle slot (Gadgetbridge leaves it empty), so it is not lost.
-                shortText = if (move) truncateUtf8(info.appName, 32) else info.shortText,
-                app = firstLine,
-                type = info.type,
-                // The time zero padded: "%2d" put a space in the seconds below 10 (a broken frame time).
-                timestamp = org.avmedia.gshockapi.NotificationIds.timestamp(
-                    java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(info.timestamp), java.time.ZoneId.systemDefault())
-                )
-            )
+        /** Sends [info] to the connected watch as a new entry, formatted with [style]; returns the watch id used. */
+        fun send(info: NotificationInfo, style: org.avmedia.gshockGoogleSync.notifications.NotificationStyle): Int {
+            val n = createAppNotification(info, style).copy(id = org.avmedia.gshockapi.NotificationIds.next())
+            ProgressEvents.onNext("AppNotification", n)
+            return n.id
         }
     }
 }

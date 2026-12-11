@@ -77,6 +77,7 @@ fun SettingsScreen(
     onOpenTide: () -> Unit = {},
     onOpenMoveControls: () -> Unit = {},
     onOpenDeveloperLogs: () -> Unit = {},
+    onOpenNotificationStyle: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val devMode by org.avmedia.gshockGoogleSync.log.DeveloperMode.enabled.collectAsState()
@@ -207,7 +208,7 @@ fun SettingsScreen(
                     }
 
                     item(key = "phone_notifications", contentType = "accordion") {
-                        PhoneNotificationsCard()
+                        PhoneNotificationsCard(onCustomize = onOpenNotificationStyle)
                     }
 
                     if (hasWatchSettings || hasHandReset) {
@@ -352,6 +353,7 @@ fun SettingsList(
     onOpenTide: () -> Unit = {},
     onOpenMoveControls: () -> Unit = {},
     onOpenDeveloperLogs: () -> Unit = {},
+    onOpenNotificationStyle: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val devMode by org.avmedia.gshockGoogleSync.log.DeveloperMode.enabled.collectAsState()
@@ -392,7 +394,7 @@ fun SettingsList(
                 TimeAdjustment(settingsViewModel::onSettingUpdated, settingsState)
             }
         }
-        PhoneNotificationsCard()
+        PhoneNotificationsCard(onCustomize = onOpenNotificationStyle)
     }
 }
 
