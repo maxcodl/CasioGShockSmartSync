@@ -10,6 +10,12 @@ class NotificationCategoryTest {
     private fun type(pkg: String, category: String?) = NotificationMonitorService.classify(pkg, category)
 
     @Test
+    fun emojiBecomeTextSmileysOrAreDropped() {
+        assertEquals("Hi :) (y)", NotificationMonitorService.watchSafe("Hi 😀👍🏽 🦄"))
+        assertEquals("love you <3", NotificationMonitorService.watchSafe("love you ❤️"))
+    }
+
+    @Test
     fun aRingingCallIsAnIncomingCall() {
         assertEquals(NotificationType.PHONE_CALL_URGENT, type("com.google.android.dialer", "call"))
         assertEquals(NotificationType.PHONE_CALL_URGENT, type("com.whatsapp", "call"))

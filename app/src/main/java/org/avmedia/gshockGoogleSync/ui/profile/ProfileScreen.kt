@@ -8,6 +8,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -211,32 +213,52 @@ fun ProfileScreen(
                 ) {
                     Row(Modifier.padding(start = 24.dp, end = 12.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("YOUR WATCH", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = c.onSurfaceVariant)
+                            Text("Your watch", style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
                             Text(watchName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-                            Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.Bottom) {
-                                org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
-                                    if (steps) "${(time.batteryLevel * 6 + 50) / 100}" else "${time.batteryLevel}",
-                                    fontSize = 44.sp, fontWeight = FontWeight.Bold, color = batteryColor,
-                                )
-                                Text(
-                                    if (steps) "of 6 battery steps" else "% battery",
-                                    style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
-                                )
-                            }
-                            if (steps) {
-                                val filled = (time.batteryLevel * 6 + 50) / 100
-                                Row(Modifier.padding(top = 8.dp).fillMaxWidth(0.9f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    repeat(6) { i ->
-                                        Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(if (i < filled) batteryColor else c.surfaceContainerHighest))
+                            // Vertical battery (filled from the bottom) beside a bold percentage.
+                            // The GBD-200 only sends a step 0..6, so its % is an estimate (step x 100 / 6) and it gets 6 blocks.
+                            val blocks = if (steps) 6 else 5
+                            val filled = (time.batteryLevel * blocks + 50) / 100
+                            val shape = { r: Int -> androidx.compose.foundation.shape.RoundedCornerShape(r.dp) }
+                            Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.width(16.dp).height(5.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(c.onSurfaceVariant))
+                                    Column(
+                                        Modifier.width(44.dp).height(82.dp).border(2.5.dp, c.onSurfaceVariant, shape(10)).padding(5.dp),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    ) {
+                                        repeat(blocks) { i ->
+                                            val on = blocks - 1 - i < filled
+                                            Box(Modifier.fillMaxWidth().weight(1f).clip(shape(3)).background(if (on) batteryColor else c.surfaceContainerHighest))
+                                        }
                                     }
                                 }
-                            } else {
-                                LinearProgressIndicator(
-                                    progress = { time.batteryLevel / 100f },
-                                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth(0.9f).height(8.dp),
-                                    color = batteryColor, trackColor = c.surfaceContainerHighest,
-                                )
+                                Column(Modifier.padding(start = 16.dp)) {
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        org.avmedia.gshockGoogleSync.ui.common.AnimatedNumber(
+                                            "${time.batteryLevel}",
+                                            fontSize = 48.sp, fontWeight = FontWeight.Black, color = batteryColor,
+                                        )
+                                        Text(
+                                            "%", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = batteryColor,
+                                            modifier = Modifier.padding(start = 2.dp, bottom = 8.dp),
+                                        )
+                                    }
+                                    Text(
+                                        when {
+                                            time.batteryLevel >= 67 -> "Battery good"
+                                            time.batteryLevel >= 34 -> "Battery okay"
+                                            time.batteryLevel > 0 -> "Battery low"
+                                            else -> "Battery unknown"
+                                        },
+                                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                                    )
+                                    if (steps) Text(
+                                        "About: $filled of 6 steps",
+                                        style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 2.dp),
+                                    )
+                                }
                             }
                         }
                         val picture = org.avmedia.gshockGoogleSync.ui.others.watchImageResId(watchName)
@@ -261,7 +283,7 @@ fun ProfileScreen(
                         if (time.homeTime.isNotBlank()) {
                             RowDivider()
                             SettingRow(title = "Home time", leading = { Icon(Sym.Schedule, null, tint = c.primary) }) {
-                                Text(time.homeTime, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                Text(org.avmedia.gshockGoogleSync.ui.time.cityCase(time.homeTime), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         if (session.watch.address.isNotBlank() && !demo) {

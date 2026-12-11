@@ -286,9 +286,28 @@ class NotificationMonitorService : NotificationListenerService() {
             return sb.toString().replace(Regex("[ \\t]{2,}"), " ").trim()
         }
 
+        /** Common emoji as plain-text smileys the watch font can draw. Anything not listed is dropped by [withoutEmoji]. */
+        private val SMILEYS: List<Pair<String, String>> = listOf(
+            "😀" to ":)", "😃" to ":)", "😄" to ":)", "😁" to ":D", "😊" to ":)", "🙂" to ":)", "☺" to ":)", "😆" to "XD",
+            "😂" to "XD", "🤣" to "XD", "😅" to ":)", "😉" to ";)", "😢" to ":'(", "😭" to ":'(", "☹" to ":(", "🙁" to ":(",
+            "😞" to ":(", "😔" to ":(", "😟" to ":(", "😮" to ":O", "😲" to ":O", "😯" to ":O", "😱" to ":O", "😛" to ":P",
+            "😜" to ";P", "😝" to "XP", "😋" to ":P", "😍" to "<3", "🥰" to "<3", "😘" to ":*", "😗" to ":*", "❤" to "<3",
+            "💕" to "<3", "💖" to "<3", "💗" to "<3", "💙" to "<3", "💚" to "<3", "💛" to "<3", "💜" to "<3", "🖤" to "<3",
+            "🤍" to "<3", "💔" to "</3", "😎" to "B)", "😐" to ":|", "😑" to ":|", "😕" to ":/", "🤔" to ":/", "😡" to ">:(",
+            "😠" to ">:(", "😇" to "O:)", "😈" to ">:)", "👍" to "(y)", "👎" to "(n)", "👌" to "OK", "🙏" to "(pray)",
+            "👏" to "(clap)", "🎉" to "(party)", "🔥" to "(fire)", "✅" to "(ok)", "✔" to "(ok)", "❌" to "(x)", "😴" to "zzz",
+        )
+
+        internal fun emojiToText(s: String): String =
+            SMILEYS.fold(s) { acc, (emoji, text) -> if (emoji in acc) acc.replace(emoji, " $text ") else acc }
+
+        /** [s] ready for the watch screen: smileys as text, other emoji removed. */
+        internal fun watchSafe(s: String): String = withoutEmoji(emojiToText(s))
+
         fun createAppNotification(raw: NotificationInfo): AppNotification {
             val isMove = org.avmedia.gshockapi.WatchInfo.protocol === org.avmedia.gshockapi.protocols.MoveProtocol
-            val info = if (isMove) raw.copy(title = withoutEmoji(raw.title), text = withoutEmoji(raw.text)) else raw
+            // No Casio watch font has emoji glyphs, so every watch gets the cleaned text.
+            val info = raw.copy(title = watchSafe(raw.title), text = watchSafe(raw.text))
             // Move-family watches (GBD-200 ...) show the first two lines on the watch. Messages get the sender in the first
             // line and a 20 byte preview in the second, so the message reads at a glance. Everything else (calls, e-mail,
             // other apps) keeps the app name in the first line and the title in the second.
