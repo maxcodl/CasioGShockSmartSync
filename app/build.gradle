@@ -25,8 +25,8 @@ android {
         applicationId = "org.avmedia.gshockGoogleSync"
         minSdk = 26
         targetSdk = 37
-        versionCode = 42939
-        versionName = "42.9.39"
+        versionCode = 42940
+        versionName = "42.9.40"
         // Same rule as settings.gradle: the sibling GShockAPI checkout replaces the published one, so say so.
         def gshockApiDirProp = providers.gradleProperty('gshockApiDir').orNull ?: '../GShockAPI'
         def gshockApiLocal = gshockApiDirProp != 'none' && file("${rootDir}/${gshockApiDirProp}").exists()
