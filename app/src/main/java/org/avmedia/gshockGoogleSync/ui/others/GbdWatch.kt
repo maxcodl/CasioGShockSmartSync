@@ -227,8 +227,7 @@ fun GbdWatch(
                 scene.btSolid || (scene.btBlink && blinkOn) -> LCD_FG
                 else -> LCD_DIM
             }
-            if (screen != null) svgScreen(measurer, paths, if (connected) LCD_FG else LCD_DIM, screen, now) else
-            when (scene.screen) {
+            if (screen != null) svgScreen(measurer, paths, if (connected) LCD_FG else LCD_DIM, screen, now) else when (scene.screen) {
                 Screen.TIME -> svgScreen(measurer, paths, bt, GbdScreen.TIME, now)
                 Screen.MENU -> menuScreen(measurer, paths, bt, scene.row, now)
                 Screen.PAIR -> {

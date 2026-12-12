@@ -123,7 +123,7 @@ class NotificationMonitorService : NotificationListenerService() {
      */
     private fun latestBody(n: Notification): String {
         val extras = n.extras
-        val chat = runCatching {
+        val chat = if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) null else runCatching {
             val raw = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return@runCatching null
             val last = Notification.MessagingStyle.Message.getMessagesFromBundleArray(raw).lastOrNull() ?: return@runCatching null
             val text = last.text?.toString()?.takeIf { it.isNotBlank() } ?: return@runCatching null
