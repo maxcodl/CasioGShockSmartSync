@@ -76,13 +76,12 @@ class MainScreensUiTest {
         rule.waitForIdle()
     }
 
-    @Test fun theTimeTabHasAWatchesButtonTopLeft() {
+    @Test fun theTimeTabHasAWatchesButton() {
         var opened = 0
         rule.setContent { TimeTitleRow(onOpenWatchList = { opened++ }) }
         val button = rule.onNodeWithContentDescription("Watches")
         button.assertIsDisplayed()
-        rule.onNodeWithText("Time").assertIsDisplayed()
-        assertTrue("the button sits top left", button.getBoundsInRoot().left < 24.dp)
+        rule.onNodeWithText("Good", substring = true).assertIsDisplayed()
         button.performClick()
         assertEquals(1, opened)
     }

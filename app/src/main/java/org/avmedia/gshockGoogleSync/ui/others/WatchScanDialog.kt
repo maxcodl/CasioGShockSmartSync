@@ -44,7 +44,7 @@ import androidx.compose.ui.window.DialogProperties
 import timber.log.Timber
 
 /**
- * Pairing page, like the official Casio app: the app scans, lists the watches that are advertising, and the person
+ * Pairing page: the app scans, lists the watches that are advertising, and the person
  * taps theirs. Only then does Android's confirmation step run.
  */
 @SuppressLint("MissingPermission")

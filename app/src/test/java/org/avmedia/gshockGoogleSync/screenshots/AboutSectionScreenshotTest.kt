@@ -26,7 +26,7 @@ class AboutSectionScreenshotTest : ScreenshotTest() {
     @Test fun theRowsArePluginsThenAboutLast() {
         composeRule.setContent { rows() }
         composeRule.onNodeWithText("Plugins").assertExists()
-        composeRule.onNodeWithText("2 on  >").assertExists()
+        composeRule.onNodeWithText("2 on").assertExists()
         val plugins = composeRule.onNodeWithText("Plugins").fetchSemanticsNode().boundsInRoot.top
         val about = composeRule.onNodeWithText("About").fetchSemanticsNode().boundsInRoot.top
         org.junit.Assert.assertTrue("About is below Plugins", about > plugins)
