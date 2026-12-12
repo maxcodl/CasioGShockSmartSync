@@ -286,12 +286,6 @@ fun ProfileScreen(
                                 Text(org.avmedia.gshockGoogleSync.ui.time.cityCase(time.homeTime), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                             }
                         }
-                        if (session.watch.address.isNotBlank() && !demo) {
-                            RowDivider()
-                            SettingRow(title = "Address", leading = { Icon(Sym.Watch, null, tint = c.primary) }) {
-                                Text(session.watch.address, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
-                            }
-                        }
                     }
                 }
             }
