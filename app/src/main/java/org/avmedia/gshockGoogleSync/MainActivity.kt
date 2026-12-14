@@ -102,8 +102,13 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalWatchFeatureManager provides watchFeatureManager) {
                 GShockSmartSyncTheme {
                     var isInitialized by remember { mutableStateOf(false) }
+                    var onboarded by remember {
+                        mutableStateOf(org.avmedia.gshockGoogleSync.ui.onboarding.OnboardingPrefs.isDone(this@MainActivity))
+                    }
 
-                    CheckPermissions {
+                    if (!onboarded) {
+                        org.avmedia.gshockGoogleSync.ui.onboarding.OnboardingScreen(onDone = { onboarded = true })
+                    } else CheckPermissions {
                         LaunchedEffect(Unit) {
                             if (!isInitialized) {
                                 bluetoothHelper.turnOnBLE {

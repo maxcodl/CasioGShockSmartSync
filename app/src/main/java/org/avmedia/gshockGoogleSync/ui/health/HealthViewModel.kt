@@ -223,6 +223,18 @@ class HealthViewModel @Inject constructor(
         else if (isMoveWatch()) runCatching { readMoveProfile() }.getOrNull()
         else runCatching { api.getExerciseProfile() }.getOrNull()
 
+    /** Onboarding's choices: height, weight, goal on every watch; sex and birthday on Move watches (0x45). */
+    private suspend fun writeOnboardingProfile(p: org.avmedia.gshockGoogleSync.ui.onboarding.OnboardingPrefs.Pending): Boolean {
+        val codec = org.avmedia.gshockapi.io.ProfileCodec
+        val ok = { r: org.avmedia.gshockapi.io.SettingWriteResult -> r !is org.avmedia.gshockapi.io.SettingWriteResult.Failed }
+        var all = p.profile?.let { saveExerciseProfile(it) } ?: true
+        if (isMoveWatch()) runCatching {
+            p.female?.let { f -> all = ok(settingsAccess.update(codec.CODE, codec.SEX_BYTES, change = { codec.withFemale(it, f) })) && all }
+            p.birth?.let { (y, m, d) -> all = ok(settingsAccess.update(codec.CODE, codec.BIRTH_BYTES, change = { codec.withBirthDate(it, y, m, d) })) && all }
+        }.onFailure { all = false }
+        return all
+    }
+
     suspend fun saveExerciseProfile(profile: ExerciseProfile): Boolean =
         if (isDwH5600()) false
         else if (isMoveWatch()) runCatching { saveMoveProfile(profile) }.getOrDefault(false)
@@ -432,6 +444,12 @@ class HealthViewModel @Inject constructor(
         viewModelScope.launch {
             val supported = WatchInfo.hasStepCounter && watchFeatureManager.isFeatureSupported(FEATURE_STEP_COUNTER)
             Timber.i("Health: refreshState (hasStepCounter=${WatchInfo.hasStepCounter}, feature supported=$supported)")
+            // Height, weight and step goal from onboarding: written to the first watch that takes them.
+            if (supported) org.avmedia.gshockGoogleSync.ui.onboarding.OnboardingPrefs.pending(appContext)?.let { pending ->
+                if (writeOnboardingProfile(pending)) {
+                    org.avmedia.gshockGoogleSync.ui.onboarding.OnboardingPrefs.clearPendingProfile(appContext)
+                }
+            }
             if (supported) {
                 requestStepRefresh()
             }
