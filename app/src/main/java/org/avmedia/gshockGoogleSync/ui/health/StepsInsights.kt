@@ -185,16 +185,6 @@ fun StepsInsights(
                 }
             }
         }
-        Surface(Modifier.fillMaxWidth().entrance(4), shape = RoundedCornerShape(28.dp.card()), color = c.surfaceContainer) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("This week", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("${"%,d".format(weekSteps)} / ${compact(weekGoal)}", style = MaterialTheme.typography.titleMedium, color = c.primary, fontWeight = FontWeight.SemiBold)
-                }
-                val p by animateFloatAsState((weekSteps.toFloat() / weekGoal).coerceIn(0f, 1f), spring(dampingRatio = 0.8f, stiffness = 120f), label = "week")
-                LinearWavyProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
-            }
-        }
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).entrance(5), horizontalArrangement = Arrangement.SpaceEvenly) {
             QuickAction(Icons.Rounded.Share, "Share") { shareDay(context, steps[today] ?: live, goalSafe, weekSteps) }
             QuickAction(Icons.Rounded.Flag, "Goal", onGoal)

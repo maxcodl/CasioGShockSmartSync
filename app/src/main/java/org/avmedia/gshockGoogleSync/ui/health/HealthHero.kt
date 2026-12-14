@@ -23,6 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
@@ -48,50 +52,63 @@ fun StepsHero(state: HealthState, modifier: Modifier = Modifier, week: List<Floa
         Surface(
             modifier = Modifier.entrance(0).fillMaxWidth(),
             shape = RoundedCornerShape(36.dp.card()),
-            color = c.primaryContainer,
+            color = c.surfaceContainer,
         ) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CookieBadge(Sym.Watch, size = 40.dp, container = c.primary, content = c.onPrimary)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Steps today", style = MaterialTheme.typography.titleMedium, color = c.onPrimaryContainer)
+            Column(
+                Modifier.padding(vertical = 28.dp, horizontal = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                androidx.compose.foundation.layout.Box(Modifier.size(248.dp), contentAlignment = Alignment.Center) {
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val stroke = with(density) { androidx.compose.ui.graphics.drawscope.Stroke(width = 12.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round) }
+                    androidx.compose.material3.CircularWavyProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.size(248.dp),
+                        color = c.primary,
+                        trackColor = c.surfaceContainerHighest,
+                        stroke = stroke,
+                        trackStroke = stroke,
+                        wavelength = 64.dp, // the default is tuned for a thin line; a thick one needs longer waves
+                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        RollingNumber(steps, MaterialTheme.typography.displayLarge, c.onSurface, FontWeight.Bold)
+                        Text(
+                            if (steps == null) "Waiting for the watch" else "of ${"%,d".format(goal)} steps",
+                            style = MaterialTheme.typography.titleMedium, color = c.onSurfaceVariant,
+                        )
+                    }
                 }
-                RollingNumber(steps, MaterialTheme.typography.displayLarge, c.onPrimaryContainer)
-                LinearWavyProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = c.primary,
-                    trackColor = c.onPrimaryContainer.copy(alpha = 0.18f),
-                )
-                Text(
-                    if (steps == null) "Waiting for the watch" else "${(progress * 100).toInt()}% of your ${"%,d".format(goal)} step goal",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = c.onPrimaryContainer.copy(alpha = 0.8f),
-                )
                 if (steps != null) Text(
                     if (steps >= goal) "Goal reached!" else "${"%,d".format(goal - steps)} steps to go",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = c.primary,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CookieBadge(Sym.Watch, size = 28.dp, container = c.secondaryContainer, content = c.onSecondaryContainer)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "From your watch" + (state.stepCounterData.timestamp?.let { " · read ${it.format(DateTimeFormatter.ofPattern("HH:mm"))}" } ?: ""),
+                        style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant,
+                    )
+                }
             }
         }
-        if (week.size == 7) WeekStreak(week, goal, Modifier.entrance(1))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HeroTile("Distance", if (steps == null) "-" else "%.1f km".format(state.distanceKm), "estimate", Modifier.weight(1f).entrance(1))
+            HeroTile(Icons.Rounded.Straighten, "Distance", if (steps == null) "-" else "%.2f km".format(state.distanceKm), Modifier.weight(1f).entrance(1))
             HeroTile(
-                "Energy",
-                if (steps == null || state.calories <= 0f) "-" else "${Math.round(state.calories)} kcal",
-                "from the watch",
+                Icons.Rounded.LocalFireDepartment, "Calories",
+                if (steps == null || state.calories <= 0f) "-" else "${Math.round(state.calories)}",
                 Modifier.weight(1f).entrance(2),
             )
             HeroTile(
-                "Last read",
+                Icons.Rounded.Schedule, "Last read",
                 state.stepCounterData.timestamp?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "-",
-                "today",
                 Modifier.weight(1f).entrance(3),
             )
         }
+        if (week.size == 7) WeekStreak(week, goal, Modifier.entrance(4))
     }
 }
 
@@ -115,9 +132,19 @@ private fun WeekStreak(week: List<Float?>, goal: Int, modifier: Modifier = Modif
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
             } else Column {
-                Text("This week", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text("Reach your goal to start a streak", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
             }
+            val total = week.sumOf { (it ?: 0f).toDouble() }.toInt()
+            val weekGoal = goal * 7
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Last 7 days", style = MaterialTheme.typography.titleSmall, color = c.onSurfaceVariant)
+                Text(
+                    "${"%,d".format(total)} / ${if (weekGoal >= 1000) "${Math.round(weekGoal / 1000f)}k" else weekGoal}",
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = c.primary,
+                )
+            }
+            val weekP by animateFloatAsState((total.toFloat() / weekGoal.coerceAtLeast(1)).coerceIn(0f, 1f), spring(dampingRatio = 0.8f, stiffness = 120f), label = "week")
+            LinearWavyProgressIndicator(progress = { weekP }, modifier = Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 week.forEachIndexed { i, v ->
                     val day = today.minusDays((6 - i).toLong())
@@ -146,12 +173,16 @@ private fun WeekStreak(week: List<Float?>, goal: Int, modifier: Modifier = Modif
 }
 
 @Composable
-private fun HeroTile(label: String, value: String, note: String, modifier: Modifier = Modifier) {
+private fun HeroTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, modifier: Modifier = Modifier) {
     Surface(modifier, shape = RoundedCornerShape(28.dp.card()), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(
+            Modifier.padding(horizontal = 10.dp, vertical = 16.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CookieBadge(icon, size = 44.dp)
             Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
