@@ -57,6 +57,7 @@ Download the APK from [Releases](https://github.com/maxcodl/CasioGShockSmartSync
 - **[izivkov](https://github.com/izivkov)** — author of [G-Shock Smart Sync](https://github.com/izivkov/CasioGShockSmartSync) and the [GShockAPI](https://github.com/izivkov/GShockAPI) library this fork is built on.
 - **[ExcuseMi](https://github.com/ExcuseMi/CasioGShockSmartSync)** — DW-H5600 health support, UI work, the plugin system and [smartsync-plugins](https://github.com/ExcuseMi/smartsync-plugins).
 - **[gatman45](https://github.com/gatman45/gshock)** — detailed report on the Casio health BLE protocol.
+- **[Nikhil Kain](https://github.com/NikhilKain)** — [Stride](https://github.com/NikhilKain/stride), whose step dashboard inspired the Health screen's steps-to-go, rolling digits, yesterday / 7-day average, personal best, weekly goal, quick actions and awards (ideas only, no code copied).
 - **[maxcodl](https://github.com/maxcodl)** — GBD-200 support, notifications, Time / Health / Profile redesign in this fork.
 
 ## License

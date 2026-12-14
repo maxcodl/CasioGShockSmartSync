@@ -96,6 +96,9 @@ internal val CREDITS: List<Pair<String, String>> = listOf(
     "G-Shock library (GShockAPI)" to "MIT License.",
     "Home Assistant icon" to "Material Design Icons (Pictogrammers), Apache License 2.0.",
     "Tide data" to TideStations.ATTRIBUTION,
+    "Health screen ideas" to "Inspired by Stride by Nikhil Kain (github.com/NikhilKain/stride, GPL-3.0): " +
+        "steps to go, rolling digits, yesterday and 7-day average, personal best, weekly goal, quick actions and awards. " +
+        "Our own code; no Stride code was copied.",
 )
 
 /** Settings > About: the versions, the licences and credits, and the App log (its screen has Share). */
