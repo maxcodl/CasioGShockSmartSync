@@ -24,6 +24,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import org.avmedia.gshockGoogleSync.log.DeveloperMode
+import org.avmedia.gshockGoogleSync.update.GithubUpdater
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import org.avmedia.gshockGoogleSync.ui.common.SwitchRow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,7 +107,31 @@ fun AboutScreen(
 ) {
     val context = LocalContext.current
     val devMode by DeveloperMode.enabled.collectAsState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var updateStatus by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("Check") }
+    val busy = updateStatus == "Checking..." || updateStatus.startsWith("Downloading")
     AboutContent(
+        updateStatus = if (BuildConfig.FLAVOR == "github") updateStatus else null,
+        onCheckUpdate = {
+            if (!busy) scope.launch {
+                updateStatus = "Checking..."
+                val release = GithubUpdater.latest()
+                updateStatus = when {
+                    release == null -> "Could not check"
+                    !GithubUpdater.isNewer(release.version, BuildConfig.VERSION_NAME) -> "Up to date"
+                    else -> {
+                        updateStatus = "Downloading ${release.version}..."
+                        runCatching { GithubUpdater.download(context, release.apkUrl) }.fold(
+                            onSuccess = { file ->
+                                if (GithubUpdater.install(context, file)) "Installing ${release.version}"
+                                else "Allow installs, then tap again"
+                            },
+                            onFailure = { "Download failed" },
+                        )
+                    }
+                }
+            }
+        },
         appVersion = BuildConfig.VERSION_NAME,
         libraryVersion = BuildConfig.LIBRARY_VERSION,
         pluginApiVersion = PluginApi.VERSION,
@@ -126,10 +153,13 @@ internal fun AboutContent(
     developerMode: Boolean = false,
     onDeveloperModeChange: (Boolean) -> Unit = {},
     onOpenDeveloperLogs: () -> Unit = {},
+    updateStatus: String? = null,
+    onCheckUpdate: () -> Unit = {},
 ) {
     AppSubScreen(title = "About", onBack = onBack) {
         Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             ValueRow(title = "App version", value = appVersion)
+            if (updateStatus != null) ValueRow(title = "Check for updates", value = updateStatus, onClick = onCheckUpdate)
             ValueRow(title = "Library version", value = libraryVersion)
             ValueRow(title = "Plugin interface", value = pluginApiVersion)
             ValueRow(title = "App log", value = ">", onClick = onOpenAppLog)
