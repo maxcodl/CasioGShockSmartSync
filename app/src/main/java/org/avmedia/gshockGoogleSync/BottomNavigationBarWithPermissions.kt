@@ -159,8 +159,19 @@ fun BottomNavigationBarWithPermissions(
         }
     }
 
-    // Settings opens from the gear on Profile, so Profile stays lit in the bar while it is open.
-    val barRoute = if (currentDestination?.route == Screens.Settings.route) Screens.Profile.route else currentDestination?.route
+    // A sub-page (Settings, About, Fitness tracker, ...) keeps the tab it was opened from lit in the bar.
+    val tabRoutes = BottomNavigationItem().bottomNavigationItems().map { it.route }.toSet()
+    val lastTab = remember { arrayOf(Screens.Time.route) } // plain holder: read only while composing the bar
+    currentDestination?.route?.takeIf { it in tabRoutes }?.let { lastTab[0] = it }
+    val barRoute = currentDestination?.route?.takeIf { it in tabRoutes } ?: lastTab[0]
+    // A tab tap always opens that tab's own page. Restoring a tab's saved stack brought back the sub-page it was left on
+    // (tapping Profile while in About stayed in About), so sub-pages are not kept between tabs.
+    val openTab: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id)
+            launchSingleTop = true
+        }
+    }
     val navBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     Scaffold(
         modifier = Modifier
@@ -186,15 +197,7 @@ fun BottomNavigationBarWithPermissions(
                                     navigationItem.label,
                                 )
                             },
-                            onClick = {
-                                navController.navigate(navigationItem.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { openTab(navigationItem.route) },
                             colors = androidx.compose.material3.ShortNavigationBarItemDefaults.colors(
                                 selectedIndicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -363,13 +366,7 @@ fun BottomNavigationBarWithPermissions(
                 items = navItems,
                 selectedRoute = barRoute,
                 backdrop = if (org.avmedia.gshockGoogleSync.theme.ThemePrefs.liquidGlass) navBackdrop else null,
-                onSelect = { navigationItem ->
-                    navController.navigate(navigationItem.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
+                onSelect = { navigationItem -> openTab(navigationItem.route) },
                 modifier = Modifier
                     .align(androidx.compose.ui.Alignment.BottomCenter)
                     .padding(bottom = paddingValues.calculateBottomPadding()),
