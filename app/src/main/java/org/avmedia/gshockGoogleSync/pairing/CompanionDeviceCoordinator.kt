@@ -199,8 +199,12 @@ class CompanionDeviceCoordinator @Inject constructor(
             return
         }
 
-        val cdm = context.getSystemService(android.companion.CompanionDeviceManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        // Null on phones without companion device support (feature is optional in the manifest).
+        val cdm: android.companion.CompanionDeviceManager? =
+            context.getSystemService(android.companion.CompanionDeviceManager::class.java)
+        if (cdm == null) {
+            Timber.i("No companion device manager on this phone, relying on fallback scan")
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             cdm.myAssociations.forEach { associationInfo ->
                 val address = associationInfo.deviceMacAddress?.toString()?.uppercase() ?: return@forEach
                 manageDevicePresence(cdm, address, address in activeAddresses)

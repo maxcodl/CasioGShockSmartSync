@@ -55,7 +55,7 @@
 
     <uses-feature
         android:name="android.software.companion_device_setup"
-        android:required="true" />
+        android:required="false" />
 
     <uses-permission android:name="android.permission.REQUEST_COMPANION_RUN_IN_BACKGROUND" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_USE_DATA_IN_BACKGROUND" />
@@ -102,10 +102,10 @@
 
     <uses-feature
         android:name="android.hardware.sensor.accelerometer"
-        android:required="true" />
+        android:required="false" />
     <uses-feature
         android:name="android.hardware.sensor.proximity"
-        android:required="true" />
+        android:required="false" />
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
