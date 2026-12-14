@@ -156,6 +156,7 @@ class TimeViewModel @Inject constructor(
                     runCatching {
                         watchTimeUpdater.updateTime()
                         readState() // wait for the read-back, so the button stays disabled until it's done
+                        AppSnackbar("Time sent to watch")
                     }.onFailure { e ->
                         AppSnackbar(e.message ?: "Api Error")
                     }
