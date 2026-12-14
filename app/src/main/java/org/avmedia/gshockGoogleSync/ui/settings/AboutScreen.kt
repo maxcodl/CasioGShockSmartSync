@@ -6,6 +6,12 @@ import org.avmedia.gshockGoogleSync.ui.common.Sym
 import AppText
 import AppTextLarge
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.material3.toShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -160,35 +166,167 @@ internal fun AboutContent(
     onCheckUpdate: () -> Unit = {},
 ) {
     AppSubScreen(title = "About", onBack = onBack) {
-        Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            ValueRow(title = "App version", value = appVersion)
-            if (updateStatus != null) ValueRow(title = "Check for updates", value = updateStatus, onClick = onCheckUpdate)
-            ValueRow(title = "Library version", value = libraryVersion)
-            ValueRow(title = "Plugin interface", value = pluginApiVersion)
-            ValueRow(title = "App log", value = ">", onClick = onOpenAppLog)
-            SwitchRow(
-                title = "Developer mode",
-                subtitle = "Log button presses, TX/RX & delivery status",
-                checked = developerMode,
-                onChange = onDeveloperModeChange,
-            )
-            if (developerMode) {
-                ValueRow(title = "Watch traffic & button logs", value = ">", onClick = onOpenDeveloperLogs)
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+        ) {
+            AboutHero(appVersion)
+            if (updateStatus != null) UpdateCard(updateStatus, onCheckUpdate)
+
+            AboutHeader("App info")
+            org.avmedia.gshockGoogleSync.ui.common.SettingsGroup {
+                InfoRow(Sym.Info, "App version", appVersion)
+                org.avmedia.gshockGoogleSync.ui.common.GroupDivider()
+                InfoRow(Sym.Watch, "Library version", libraryVersion)
+                org.avmedia.gshockGoogleSync.ui.common.GroupDivider()
+                InfoRow(Sym.Extension, "Plugin interface", pluginApiVersion)
             }
-            Text(
-                "Licences and credits", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-            )
-            AppCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    CREDITS.forEach { (title, text) ->
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                            AppText(text = title, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            AppText(text = text, fontSize = 13.sp)
-                        }
+
+            AboutHeader("Logs")
+            org.avmedia.gshockGoogleSync.ui.common.SettingsGroup {
+                org.avmedia.gshockGoogleSync.ui.common.GroupedLinkRow(
+                    icon = Sym.TextFields, title = "App log", subtitle = "What the app did, ready to share", onClick = onOpenAppLog,
+                )
+                org.avmedia.gshockGoogleSync.ui.common.GroupDivider()
+                SwitchRow(
+                    title = "Developer mode",
+                    subtitle = "Log button presses, TX/RX & delivery status",
+                    checked = developerMode,
+                    onChange = onDeveloperModeChange,
+                )
+                androidx.compose.animation.AnimatedVisibility(developerMode) {
+                    Column {
+                        org.avmedia.gshockGoogleSync.ui.common.GroupDivider()
+                        org.avmedia.gshockGoogleSync.ui.common.GroupedLinkRow(
+                            icon = Sym.Bluetooth, title = "Watch traffic & button logs", onClick = onOpenDeveloperLogs,
+                        )
                     }
                 }
+            }
+
+            AboutHeader("Licences and credits")
+            org.avmedia.gshockGoogleSync.ui.common.SettingsGroup {
+                CREDITS.forEachIndexed { i, (title, text) ->
+                    if (i > 0) org.avmedia.gshockGoogleSync.ui.common.GroupDivider()
+                    CreditRow(title, text)
+                }
+            }
+            org.avmedia.gshockGoogleSync.ui.common.BottomInsetSpacer()
+        }
+    }
+}
+
+/** The app's icon in a slowly turning expressive shape, its name and a version pill. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AboutHero(version: String) {
+    val c = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val name = androidx.compose.runtime.remember { context.applicationInfo.loadLabel(context.packageManager).toString() }
+    val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "hero")
+    val angle by spin.animateFloat(
+        0f, 360f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(24_000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "angle",
+    )
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(132.dp)
+                    .rotate(angle)
+                    .clip(androidx.compose.material3.MaterialShapes.Cookie12Sided.toShape())
+                    .background(c.primaryContainer),
+            )
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(org.avmedia.gshockGoogleSync.R.drawable.ic_launcher_fg_img),
+                contentDescription = null,
+                modifier = Modifier.size(132.dp),
+            )
+        }
+        Text(name, style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        Text(
+            "Version $version",
+            style = MaterialTheme.typography.labelLarge,
+            color = c.onSecondaryContainer,
+            modifier = Modifier
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                .background(c.secondaryContainer)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+        )
+        Text("Open source · made for G-SHOCK fans", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+    }
+}
+
+/** The update check as a card: what it is doing, a wavy line while busy, and one button. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun UpdateCard(status: String, onCheck: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val busy = status == "Checking..." || status.startsWith("Downloading") || status.startsWith("Installing")
+    val note = when {
+        status == "Check" -> "Get the newest version from GitHub"
+        else -> status
+    }
+    androidx.compose.material3.Surface(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        color = c.primaryContainer,
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                org.avmedia.gshockGoogleSync.ui.common.CookieBadge(Sym.Sync, size = 44.dp, container = c.primary, content = c.onPrimary)
+                androidx.compose.foundation.layout.Spacer(Modifier.size(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Check for updates", style = MaterialTheme.typography.titleMedium, color = c.onPrimaryContainer)
+                    androidx.compose.animation.AnimatedContent(note, label = "status") {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = c.onPrimaryContainer.copy(alpha = 0.8f))
+                    }
+                }
+            }
+            if (busy) androidx.compose.material3.LinearWavyProgressIndicator(Modifier.fillMaxWidth(), color = c.primary)
+            androidx.compose.material3.Button(onClick = onCheck, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text(if (status == "Up to date") "Check again" else if (status.startsWith("Allow")) "Try again" else "Check now")
             }
         }
     }
 }
+
+@Composable
+private fun AboutHeader(text: String) {
+    Text(
+        text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 28.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun InfoRow(icon: ImageVector, title: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        org.avmedia.gshockGoogleSync.ui.common.CookieBadge(icon, size = 40.dp)
+        androidx.compose.foundation.layout.Spacer(Modifier.size(14.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A credit: its title, and its text cut to two lines until tapped. */
+@Composable
+private fun CreditRow(title: String, text: String) {
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 12.dp)
+            .animateContentSize(),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(
+            text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (open) Int.MAX_VALUE else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+    }
+}
+
