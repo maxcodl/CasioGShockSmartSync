@@ -114,14 +114,24 @@ fun HealthScreen(
                             )
                         } else {
                             // The last 7 days from the history store; today from the live count, which is newer.
-                            val week = if (WatchInfo.hasStepCounter) {
+                            val storedDays = if (WatchInfo.hasStepCounter) {
                                 val history: org.avmedia.gshockGoogleSync.ui.health.history.HistoryViewModel = hiltViewModel()
-                                val ui by history.ui.collectAsState()
-                                val days = org.avmedia.gshockGoogleSync.history.HistorySeries.days(ui.days, java.time.LocalDate.now(), 7) { it.steps }
+                                history.ui.collectAsState().value.days
+                            } else null
+                            val week = if (storedDays != null) {
+                                val days = org.avmedia.gshockGoogleSync.history.HistorySeries.days(storedDays, java.time.LocalDate.now(), 7) { it.steps }
                                 val live = state.stepCounterData.currentDaySteps?.toFloat()
                                 days.dropLast(1) + listOfNotNull(maxOf(days.last() ?: 0f, live ?: 0f).takeIf { days.last() != null || live != null }).ifEmpty { listOf(null) }
                             } else emptyList()
                             StepsHero(state, Modifier.fillMaxWidth(), week)
+                            if (storedDays != null) StepsInsights(
+                                days = storedDays,
+                                live = state.stepCounterData.currentDaySteps,
+                                goal = state.stepGoal,
+                                onGoal = { showProfileDialog = true },
+                                onSync = { healthViewModel.onAction(HealthAction.ScreenOpened) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
 
                         // DW-H5600 LifeLog details (nothing is shown for other watches)

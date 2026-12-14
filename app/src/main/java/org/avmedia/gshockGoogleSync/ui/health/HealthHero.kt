@@ -56,12 +56,7 @@ fun StepsHero(state: HealthState, modifier: Modifier = Modifier, week: List<Floa
                     Spacer(Modifier.width(12.dp))
                     Text("Steps today", style = MaterialTheme.typography.titleMedium, color = c.onPrimaryContainer)
                 }
-                Text(
-                    steps?.let { "%,d".format(it) } ?: "-",
-                    style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.Light,
-                    color = c.onPrimaryContainer,
-                )
+                RollingNumber(steps, MaterialTheme.typography.displayLarge, c.onPrimaryContainer)
                 LinearWavyProgressIndicator(
                     progress = { progress },
                     modifier = Modifier.fillMaxWidth(),
@@ -72,6 +67,12 @@ fun StepsHero(state: HealthState, modifier: Modifier = Modifier, week: List<Floa
                     if (steps == null) "Waiting for the watch" else "${(progress * 100).toInt()}% of your ${"%,d".format(goal)} step goal",
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.onPrimaryContainer.copy(alpha = 0.8f),
+                )
+                if (steps != null) Text(
+                    if (steps >= goal) "Goal reached!" else "${"%,d".format(goal - steps)} steps to go",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = c.primary,
                 )
             }
         }
