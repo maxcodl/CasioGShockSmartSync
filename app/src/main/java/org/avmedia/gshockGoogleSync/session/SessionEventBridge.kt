@@ -3,6 +3,7 @@ package org.avmedia.gshockGoogleSync.session
 import android.bluetooth.BluetoothDevice
 import org.avmedia.gshockapi.EventAction
 import org.avmedia.gshockapi.ProgressEvents
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,8 +16,29 @@ import javax.inject.Singleton
 class SessionEventBridge @Inject constructor(
     private val sessionManager: SessionManager,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+    private val repository: org.avmedia.gshockGoogleSync.di.GShockRepository,
 ) {
     private var subscription: AutoCloseable? = null
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+
+    /**
+     * GBD-200: the watch sends only today and the hours not yet synced, and drops them once sent; its week and month
+     * screens cannot be read. So every connection reads and stores the steps, as the Casio app does, opened or not.
+     */
+    private fun recordStepsInBackground() {
+        if (org.avmedia.gshockapi.WatchInfo.model != org.avmedia.gshockapi.WatchInfo.WatchModel.GBD_200) return
+        scope.launch {
+            kotlinx.coroutines.delay(8_000) // let the connection setup finish first
+            runCatching { repository.getStepCount() }
+                .onSuccess { read ->
+                    if (org.avmedia.gshockGoogleSync.ui.health.hasNoStepData(read)) return@onSuccess
+                    org.avmedia.gshockGoogleSync.ui.health.StepSession.store(read)
+                    org.avmedia.gshockGoogleSync.history.HistoryStore.record(context, read)
+                    Timber.i("Background step read stored: ${read.currentDaySteps} steps")
+                }
+                .onFailure { Timber.w(it, "Background step read failed") }
+        }
+    }
 
     fun setupEventBridge() {
         if (subscription != null) return
@@ -41,6 +63,7 @@ class SessionEventBridge @Inject constructor(
             },
             EventAction("WatchInitializationCompleted") {
                 sessionManager.onConnected()
+                recordStepsInBackground()
             },
             EventAction("Disconnect") {
                 val device = ProgressEvents.getPayload("Disconnect") as? BluetoothDevice
