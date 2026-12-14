@@ -378,8 +378,8 @@ private fun ConnectingPanel(name: String, imageResId: Int, modifier: Modifier = 
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
     ) {
         if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200) {
-            // The drawn GBD-200 shows the 3-second DISP hold the text below asks for.
-            GbdWatch(Modifier.height(300.dp), WatchScript.HOLD_HINT, rememberWatchClock(WatchScript.HOLD_HINT))
+            // No button-hold hint: holding a button does not start Bluetooth on the GBD-200.
+            GbdWatch(Modifier.height(300.dp), WatchScript.IDLE, rememberWatchClock(WatchScript.IDLE))
         } else androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(imageResId),
             contentDescription = null,
@@ -391,7 +391,9 @@ private fun ConnectingPanel(name: String, imageResId: Int, modifier: Modifier = 
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
         )
         Text(
-            "Press and hold the watch button for 3 seconds if it does not connect on its own.",
+            if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200)
+                "Keep the watch near the phone. If it is lying still, pick it up or move it to wake it, and it will connect on its own."
+            else "Press and hold the watch button for 3 seconds if it does not connect on its own.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
