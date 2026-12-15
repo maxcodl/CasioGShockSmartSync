@@ -17,6 +17,21 @@ No Casio ID. No account. Your watch, your phone.
 |:--|:--|
 | Casio G-Shock **GBD-200** | Tested daily |
 
+All GBD-200 versions share the same inside (Casio module 3506), so they should all work the same:
+
+| Model | Released |
+|:--|:--|
+| GBD-200-1, GBD-200-2, GBD-200-9 | 2021 |
+| GBD-200RD-4, GBD-200RD-4CG | 2021 |
+| GBD-200SM-1A5, GBD-200SM-1A6 | 2021 |
+| GBD-200UU-1, GBD-200UU-9 | 2022 |
+| GBD-200LM-1 | 2023 |
+| GBD-200-FC (FC Tokyo) | 2023 |
+| GBD-200-1A1, GBD-200-7 | 2025 |
+
+No other watch uses module 3506 (list from [shockbase](https://shockbase.org/watches/modules_dyn.php?module=3506)).
+The GBD-100 (module 3481) and GBD-300 (module 3568) look alike but are different inside: the GBD-200 work here
+(steps, goals, interval timer, ride fixes) is not tested on them.
 Other models may work through the upstream app, but are not tested here.
 
 ## Features
@@ -25,11 +40,14 @@ Other models may work through the upstream app, but are not tested here.
 - One-tap time sync, auto timezone when you travel
 - World clocks you can add and remove, 12h / 24h
 - Calendar events sent to the watch as reminders
+- Weather card with the next 12 hours (Open-Meteo, no account)
 
 **Health**
 - Steps, distance, energy and a 7-day goal streak
 - Week and month history, stored on the phone
 - Step goal, height and weight read from and saved to the watch
+- Remove false steps (an auto or bus ride) per hour or day; optional ride finder suggests how many
+- Goals on the watch: daily calories and distance, monthly distance and time
 
 **Notifications**
 - Calls from the phone, WhatsApp and other apps, with the kind of call ("WhatsApp video call", "missed call")
@@ -45,7 +63,9 @@ Other models may work through the upstream app, but are not tested here.
 **Watch**
 - Live GBD-200 picture with the real watch screen
 - Battery level and temperature
-- Display, sound, light, power saving and alarms from the phone
+- Display, sound, light and power saving from the phone
+- Alarms read from the watch (the GBD-200 does not take alarms from a phone)
+- Interval timer: step lengths, repeats and names
 - No Casio ID, no account, no tracking
 
 ## Install

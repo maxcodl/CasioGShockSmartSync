@@ -22,7 +22,7 @@ rrule = "1.0.3"
 timber = "5.0.1"
 sunrisesunset = "1.2"
 hiltNavigationCompose = "1.4.0"
-gshockapi = "2.0.5"
+gshockapi = "2.1.0"
 # ExcuseMi/smartsync-plugins through JitPack, by commit: ee85cc3c6d is homeassistant 0.1.2 (healthconnect 0.1.1,
 # plugin-api and trmnl unchanged since their tags). JitPack keeps a failed first build of a tag name until it
 # is rebuilt from jitpack.io, so the commit stands for the tags (the same files).
@@ -86,7 +86,7 @@ timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "tim
 sunrisesunsetcalculator = { group = "com.luckycatlabs", name = "SunriseSunsetCalculator", version.ref = "sunrisesunset" }
 androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 androidx-hilt-navigation-fragment = { group = "androidx.hilt", name = "hilt-navigation-fragment", version.ref = "hiltCompiler" }
-gshockapi = { module = "com.github.izivkov:GShockAPI", version.ref = "gshockapi" }
+gshockapi = { module = "com.github.maxcodl:GShockAPI", version.ref = "gshockapi" }
 smartsync-plugin-api = { module = "com.github.ExcuseMi.smartsync-plugins:plugin-api", version.ref = "smartsyncPluginApi" }
 smartsync-plugin-homeassistant = { module = "com.github.ExcuseMi.smartsync-plugins:homeassistant", version.ref = "smartsyncHomeassistant" }
 smartsync-plugin-healthconnect = { module = "com.github.ExcuseMi.smartsync-plugins:healthconnect", version.ref = "smartsyncHealthconnect" }

@@ -25,13 +25,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0 # all tags and commits, for the changelog
 
-      # The app needs the watch library fork (GBD-200 fixes the published one lacks); settings.gradle builds it from here.
-      - name: Checkout watch library
-        uses: actions/checkout@v5
-        with:
-          repository: maxcodl/GShockAPI
-          path: GShockAPI
-
+      # The watch library comes from JitPack: com.github.maxcodl:GShockAPI at the version in gradle/libs.versions.toml.
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
@@ -39,7 +33,7 @@ jobs:
           java-version: '21'
 
       - name: Run lint check
-        run: ./gradlew app:lint -PgshockApiDir=GShockAPI
+        run: ./gradlew app:lint -PgshockApiDir=none
 
       - name: Decode and save keystore
         env:
@@ -47,7 +41,7 @@ jobs:
         run: echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
 
       - name: Build APK
-        run: ./gradlew assembleGithubRelease -PgshockApiDir=GShockAPI
+        run: ./gradlew assembleGithubRelease -PgshockApiDir=none
         env:
           KEYSTORE_PATH: release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
