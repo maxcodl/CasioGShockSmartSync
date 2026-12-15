@@ -32,6 +32,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # Caches Gradle downloads between runs (fewer failed plugin/dependency downloads).
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Run lint, unit tests, and assemble debug APK
         run: ./gradlew app:lint testGithubDebugUnitTest assembleGithubDebug -PgshockApiDir=GShockAPI
 
