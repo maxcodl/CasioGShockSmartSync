@@ -25,7 +25,18 @@ jobs:
           submodules: recursive
           fetch-depth: 0 # all tags and commits, for the changelog
 
-      # The watch library comes from JitPack: com.github.maxcodl:GShockAPI at the version in gradle/libs.versions.toml.
+      # The watch library comes from JitPack: com.github.maxcodl:GShockAPI, its newest GitHub release
+      # (each push to the library's main makes one), or libs.versions.toml if that cannot be read.
+      - name: Newest watch library
+        id: lib
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(gh api repos/${{ github.repository_owner }}/GShockAPI/releases/latest --jq .tag_name 2>/dev/null || true)
+          v=${v:-$(sed -n 's/^gshockapi = "\(.*\)"/\1/p' gradle/libs.versions.toml)}
+          echo "Watch library $v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
@@ -33,7 +44,7 @@ jobs:
           java-version: '21'
 
       - name: Run lint check
-        run: ./gradlew app:lint -PgshockApiDir=none
+        run: ./gradlew app:lint -PgshockApiDir=none -PgshockApiVersion=${{ steps.lib.outputs.version }}
 
       - name: Decode and save keystore
         env:
@@ -41,7 +52,7 @@ jobs:
         run: echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
 
       - name: Build APK
-        run: ./gradlew assembleGithubRelease -PgshockApiDir=none
+        run: ./gradlew assembleGithubRelease -PgshockApiDir=none -PgshockApiVersion=${{ steps.lib.outputs.version }}
         env:
           KEYSTORE_PATH: release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}

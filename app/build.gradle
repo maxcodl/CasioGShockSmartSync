@@ -7,6 +7,9 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+// Published watch library version: gradle/libs.versions.toml, or -PgshockApiVersion=<tag>.
+def gshockApiVersion = providers.gradleProperty('gshockApiVersion').orNull ?: libs.versions.gshockapi.get()
+
 android {
     namespace = 'org.avmedia.gshockGoogleSync'
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -25,12 +28,12 @@ android {
         applicationId = "com.fun.gshock"
         minSdk = 26
         targetSdk = 37
-        versionCode = 42946
-        versionName = "42.9.46"
+        versionCode = 42947
+        versionName = "42.9.47"
         // Same rule as settings.gradle: the sibling GShockAPI checkout replaces the published one, so say so.
         def gshockApiDirProp = providers.gradleProperty('gshockApiDir').orNull ?: '../GShockAPI'
         def gshockApiLocal = gshockApiDirProp != 'none' && file("${rootDir}/${gshockApiDirProp}").exists()
-        buildConfigField "String", "LIBRARY_VERSION", "\"GShockAPI ${libs.versions.gshockapi.get()}${gshockApiLocal ? ' (local)' : ''}\""
+        buildConfigField "String", "LIBRARY_VERSION", "\"GShockAPI ${gshockApiVersion}${gshockApiLocal ? ' (local)' : ''}\""
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -114,9 +117,11 @@ android {
 }
 
 // The plugins were built against the original library: use the fork everywhere, so only one copy is packed.
+// -PgshockApiVersion=<tag> picks another published version (the release workflow passes the newest release).
 configurations.configureEach {
+    resolutionStrategy.force("com.github.maxcodl:GShockAPI:${gshockApiVersion}")
     resolutionStrategy.dependencySubstitution {
-        substitute module("com.github.izivkov:GShockAPI") using module("com.github.maxcodl:GShockAPI:${libs.versions.gshockapi.get()}")
+        substitute module("com.github.izivkov:GShockAPI") using module("com.github.maxcodl:GShockAPI:${gshockApiVersion}")
     }
 }
 
