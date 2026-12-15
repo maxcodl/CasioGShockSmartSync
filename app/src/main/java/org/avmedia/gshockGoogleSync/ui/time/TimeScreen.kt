@@ -75,6 +75,8 @@ fun TimeScreen(
 
                 WorldClockView(Modifier.fillMaxWidth())
 
+                WeatherCard(Modifier.fillMaxWidth())
+
                 HomeSectionTitle("On the watch")
                 LocalTimeView(Modifier.fillMaxWidth())
 
