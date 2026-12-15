@@ -150,7 +150,7 @@ class WatchSettingsAccess @Inject constructor() {
         if (MoveSettingCodecs.timerNameRequest(index) == null) return SettingWriteResult.Failed("There is no timer $index. Try again with 1 to 5.")
         if (isBusy) return SettingWriteResult.Failed("The watch is sending health data. Try again in a minute.")
         val code = MoveSettingCodecs.TIMER_NAME_CODE
-        val touched = (2 until 2 + MoveSettingCodecs.TIMER_NAME_MAX_LEN).toSet()
+        val touched = (2 until 2 + MoveSettingCodecs.TIMER_NAME_FIELD_LEN).toSet()
         return RawSettingIO.withLock(code) {
             writer.updateWith(code, { readTimerName(index) }, touched) { MoveSettingCodecs.encodeTimerName(index, name) }
         }

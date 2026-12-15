@@ -283,8 +283,17 @@ object HealthConnectLocalSync {
             )
             val records = mutableListOf<Record>()
 
-            dao.allDays().forEach { day ->
+            // Days go out with the steps the user removed (rides) taken off. A day left with no steps loses its record.
+            val fixes = dao.allFixes()
+            val days = org.avmedia.gshockGoogleSync.history.StepFixes.applyDays(dao.allDays(), fixes)
+            days.forEach { day ->
                 addDayRecords(day, zone, device, granted, records)
+            }
+            val emptied = days.filter { it.steps == 0 && fixes.any { f -> f.date == it.date } }
+            if (emptied.isNotEmpty() && HealthPermission.getWritePermission(StepsRecord::class) in granted) {
+                runCatching {
+                    client.deleteRecords(StepsRecord::class, emptyList(), emptied.map { HealthConnectMapper.dailyStepsClientId(it.date) })
+                }.onFailure { Timber.w(it, "Removing emptied step days from Health Connect failed") }
             }
             dao.allNights().forEach { night ->
                 addNightRecords(night, zone, device, granted, records)
@@ -328,6 +337,8 @@ object HealthConnectLocalSync {
                 count = steps.toLong(),
                 metadata = Metadata.unknownRecordingMethod(
                     clientRecordId = HealthConnectMapper.dailyStepsClientId(day.date),
+                    // A newer version always replaces the stored one, also when removed steps lower the count.
+                    clientRecordVersion = System.currentTimeMillis(),
                     device = device,
                 ),
             )
@@ -342,6 +353,7 @@ object HealthConnectLocalSync {
                 distance = Length.meters(distM.toDouble()),
                 metadata = Metadata.unknownRecordingMethod(
                     clientRecordId = HealthConnectMapper.dailyDistanceClientId(day.date),
+                    clientRecordVersion = System.currentTimeMillis(),
                     device = device,
                 ),
             )
@@ -356,6 +368,7 @@ object HealthConnectLocalSync {
                 energy = Energy.kilocalories(kcal.toDouble()),
                 metadata = Metadata.unknownRecordingMethod(
                     clientRecordId = HealthConnectMapper.dailyCaloriesClientId(day.date),
+                    clientRecordVersion = System.currentTimeMillis(),
                     device = device,
                 ),
             )

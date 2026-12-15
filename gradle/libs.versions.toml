@@ -37,6 +37,7 @@ work = "2.10.0"
 room = "2.8.4"
 splashscreen = "1.2.0"
 healthConnect = "1.1.0"
+playServicesLocation = "21.3.0"
 
 composeBom = "2026.09.00"
 
@@ -113,6 +114,7 @@ androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterfa
 transport-api = { group = "com.google.android.datatransport", name = "transport-api", version.ref = "transportApi" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 androidx-health-connect = { group = "androidx.health.connect", name = "connect-client", version.ref = "healthConnect" }
+play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 
 compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }

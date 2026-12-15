@@ -179,6 +179,8 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.health.connect)
+    // Ride detection (in a vehicle) for removing false steps; see history/RideDetector.kt.
+    implementation(libs.play.services.location)
 }
 
 // Allow references to generated code

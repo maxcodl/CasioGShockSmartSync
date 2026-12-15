@@ -22,7 +22,7 @@ class HistoryMigrationTest {
             old.version = 1
         }
         val db = Room.databaseBuilder(context, HistoryDb::class.java, "migration-test.db")
-            .addMigrations(HistoryDb.MIGRATION_1_2, HistoryDb.MIGRATION_2_3).allowMainThreadQueries().build()
+            .addMigrations(HistoryDb.MIGRATION_1_2, HistoryDb.MIGRATION_2_3, HistoryDb.MIGRATION_3_4).allowMainThreadQueries().build()
         try {
             assertEquals(5000, db.dao().allDays().single().steps)
             db.dao().upsert(WorkoutMapper.map(WorkoutTestData.session(), 1L))
@@ -30,6 +30,10 @@ class HistoryMigrationTest {
             assertEquals(2, db.dao().allLaps().size)
             db.dao().upsert(HistoryBatch(emptyList(), emptyList(), emptyList(), listOf(HrSlotRow("2026-11-20", 600, 70))))
             assertEquals(70, db.dao().hrSlotsOf("2026-11-20").single().bpm)
+            db.dao().putFix(StepFixRow("2026-11-20", 9, 800))
+            db.dao().putRide(RideRow(1_000L, 2_000L))
+            assertEquals(800, db.dao().fixesOf("2026-11-20").single().removed)
+            assertEquals(1, db.dao().ridesBetween(0L, 5_000L).size)
         } finally {
             db.close()
         }

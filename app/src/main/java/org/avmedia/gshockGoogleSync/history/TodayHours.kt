@@ -28,8 +28,29 @@ object TodayHours {
     /** [fresh] with its hours replaced by the merged day. */
     fun merge(fresh: StepCounterData, stored: List<HourRow>, now: LocalDateTime = LocalDateTime.now()): StepCounterData {
         val day = fresh.timestamp?.toLocalDate() ?: return fresh
-        val merged = hours(fresh.hourlyByHour, stored, day, now)
+        val merged = hours(spread(fresh, stored).hourlyByHour, stored, day, now)
         return fresh.copy(hourlyByHour = merged, hourlySteps = merged)
+    }
+
+    /**
+     * A Move read (no h5600 block) has today's total and only the hours not sent before, so the library puts all of the
+     * total the read does not place into the hour of the read. Without the hours stored by earlier reads that is the
+     * running total, not that hour's steps. Here the read's hour gets the total minus every other hour of the day.
+     */
+    fun spread(fresh: StepCounterData, stored: List<HourRow>): StepCounterData {
+        val ts = fresh.timestamp ?: return fresh
+        val total = fresh.currentDaySteps ?: return fresh
+        if (fresh.h5600 != null) return fresh
+        val day = ts.toLocalDate()
+        val now = ts.hour
+        val sent = fresh.pastHours.filter { it.start.toLocalDate() == day }
+            .groupBy { it.start.hour }.mapValues { (_, l) -> l.sumOf { it.steps } }
+        val out = MutableList<Int?>(HOURS) { null }
+        stored.filter { it.date == day.toString() && it.hour in 0 until now }.forEach { out[it.hour] = it.steps }
+        sent.forEach { (h, s) -> if (h in 0 until now) out[h] = maxOf(out[h] ?: 0, s) }
+        val rest = total - out.sumOf { it ?: 0 }
+        out[now] = maxOf(rest, sent[now] ?: 0).takeIf { it > 0 }
+        return fresh.copy(hourlyByHour = out, hourlySteps = out)
     }
 
     private const val HOURS = 24

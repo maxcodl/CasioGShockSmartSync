@@ -18,12 +18,36 @@ object HistoryStore {
         return DayHeartRate.merge(TodayHours.merge(data, dao.hoursOf(day.toString())), dao.hrSlotsOf(day.toString()))
     }
 
+    /**
+     * [data] as the app shows it: today's steps (and the watch's kcal, in the same ratio) minus the steps the user
+     * removed (rides, see [StepFixes]). Only for showing: the watch's own count is what gets stored. Blocking.
+     */
+    fun withFixes(context: Context, data: StepCounterData): StepCounterData {
+        val day = data.timestamp?.toLocalDate() ?: return data
+        val raw = data.currentDaySteps ?: return data
+        val fixes = runCatching { HistoryDb.get(context).dao().fixesOf(day.toString()) }.getOrDefault(emptyList())
+        val removed = fixes.sumOf { it.removed }
+        if (removed <= 0 || raw <= 0) return data
+        val left = (raw - removed).coerceAtLeast(0)
+        return data.copy(
+            currentDaySteps = left,
+            watchKcal = data.watchKcal?.let { Math.round(it * left.toFloat() / raw) },
+            hourlyByHour = data.hourlyByHour.mapIndexed { h, s ->
+                val cut = fixes.firstOrNull { it.hour == h }?.removed ?: 0
+                s?.let { (it - cut).coerceAtLeast(0) }
+            },
+        )
+    }
+
     /** Stores each LifeLog transfer before its completion is announced to plugins. */
     suspend fun record(context: Context, data: StepCounterData) {
         LastReadStore.save(context, data)
         try {
             withContext(Dispatchers.IO) {
-                HistoryDb.get(context).dao().upsert(HistoryMapper.map(data))
+                val dao = HistoryDb.get(context).dao()
+                val day = data.timestamp?.toLocalDate()
+                val spread = if (day == null) data else TodayHours.spread(data, dao.hoursOf(day.toString()))
+                dao.upsert(HistoryMapper.map(spread))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

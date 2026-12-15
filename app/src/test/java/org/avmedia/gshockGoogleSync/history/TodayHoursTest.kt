@@ -78,6 +78,21 @@ class TodayHoursTest {
         assertEquals(24, org.avmedia.gshockGoogleSync.ui.health.dwHourlySlots(listOf(5)).size)
     }
 
+    /** Before: GBD-200 reads with no new hourly entries put the day's running total in each read's hour (242, 1001, 1243). */
+    @Test fun moveReadsGiveStepsPerHourNotRunningTotals() {
+        fun move(at: LocalDateTime, total: Int): StepCounterData {
+            val lib = List(24) { h -> if (h == at.hour) total else null }
+            return StepCounterData(timestamp = at, hourlySteps = lib, dailyHistory = emptyList(), currentDaySteps = total, hourlyByHour = lib)
+        }
+        val rows = ArrayList<HourRow>()
+        listOf(day.atTime(8, 40) to 242, day.atTime(9, 50) to 1001, day.atTime(11, 5) to 1243).forEach { (at, total) ->
+            rows += HistoryMapper.map(TodayHours.spread(move(at, total), rows)).hours
+        }
+        assertEquals(listOf(242, 759, null, 242), rows.map { it.hour to it.steps }.toMap().let { m -> (8..11).map { m[it] } })
+        val shown = TodayHours.merge(move(day.atTime(11, 30), 1250), rows, day.atTime(11, 30))
+        assertEquals(249, shown.hourlyByHour[11])
+    }
+
     /** A read with no new hourly slots still gives the whole stored day: steps today and steps by hour. */
     @Test fun aReadWithNoNewHoursStillGivesTheStoredDay() {
         val first = TodayHours.merge(transfer(day.atTime(20, 15), 13 to 242, 14 to 518, 20 to 18), emptyList(), day.atTime(20, 15))

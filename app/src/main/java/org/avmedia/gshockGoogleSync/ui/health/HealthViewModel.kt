@@ -353,8 +353,18 @@ class HealthViewModel @Inject constructor(
             return
         }
         // The steps of this connection are shown at once; the read below (not within a minute of the last) refreshes them.
-        StepSession.data?.let { cached ->
-            _state.update { current -> current.copy(stepCounterData = cached).withStepMetrics(cached).withWatchGoal(cached) }
+        StepSession.data?.let { raw ->
+            viewModelScope.launch {
+                val cached = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    org.avmedia.gshockGoogleSync.history.HistoryStore.withFixes(appContext, raw)
+                }
+                _state.update { current ->
+                    // The refresh below may have landed first: never put an older read over it.
+                    val shown = current.stepCounterData.timestamp
+                    if (shown != null && cached.timestamp != null && shown.isAfter(cached.timestamp)) current
+                    else current.copy(stepCounterData = cached).withStepMetrics(cached).withWatchGoal(cached)
+                }
+            }
         }
         if (HealthOpenRead.shared.tryStart()) requestStepRefresh(force = true) else refreshState()
     }
@@ -389,7 +399,12 @@ class HealthViewModel @Inject constructor(
                 stepFetchPending = false
                 runCatching {
                     Timber.i("Health: fetching step data (timeout=$STEP_FETCH_TIMEOUT)")
-                    val stepData = withTimeoutOrNull(STEP_FETCH_TIMEOUT) { fetchStepCounter(force) }
+                    // Shown with the steps the user removed (rides) taken off; the watch's own count is what was stored.
+                    val stepData = withTimeoutOrNull(STEP_FETCH_TIMEOUT) { fetchStepCounter(force) }?.let {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            org.avmedia.gshockGoogleSync.history.HistoryStore.withFixes(appContext, it)
+                        }
+                    }
                     if (stepData == null) {
                         Timber.w("Health: step fetch returned nothing (timed out or cancelled)")
                         AppLog.failure(LogSource.Health, "LifeLog step fetch returned nothing (timed out or cancelled)")

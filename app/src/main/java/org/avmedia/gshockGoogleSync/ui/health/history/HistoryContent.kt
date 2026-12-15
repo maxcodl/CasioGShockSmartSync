@@ -78,6 +78,7 @@ fun HistoryContent(ui: HistoryUi, events: HistoryEvents, modifier: Modifier = Mo
                 ChartAxes("h", dayLabels), grid = grid, gapColor = gap,
             )
         }
+        RideCard(ui, events)
         CalendarCard(ui, events)
         MonthlyReportCard(ui)
         ui.selected?.let { DetailCard(it, ui, events) }
@@ -224,6 +225,7 @@ private fun DetailCard(date: LocalDate, ui: HistoryUi, events: HistoryEvents) {
                     grid = MaterialTheme.colorScheme.outlineVariant, gapColor = MaterialTheme.colorScheme.outline,
                 )
             }
+            if (day?.steps != null) StepFixList(date, ui, events)
             night?.let { n ->
                 AppText("Night", fontSize = 14.sp, color = MaterialTheme.colorScheme.tertiary)
                 nightLines(n).forEach { (k, v) -> Line(k, v) }

@@ -137,17 +137,19 @@ fun AlarmsScreen(alarmViewModel: AlarmViewModel = hiltViewModel()) {
             )
 
             val floating = org.avmedia.gshockGoogleSync.ui.common.LocalNavFloating.current
+            // The GBD-200 keeps its alarms when a phone writes them (tried on a watch), so it gets no Send to Watch.
+            val watchTakesAlarms = org.avmedia.gshockapi.WatchInfo.model != org.avmedia.gshockapi.WatchInfo.WatchModel.GBD_200
             val buttons =
-                listOf(
+                listOfNotNull(
                     ButtonData(
                         text = stringResource(id = R.string.send_alarms_to_phone),
                         onClick = { alarmViewModel.sendAlarmsToPhone() }
                     ),
-                    ButtonData(
+                    if (watchTakesAlarms) ButtonData(
                         text = stringResource(id = R.string.send_alarms_to_watch),
                         onClick = { alarmViewModel.sendAlarmsToWatch() },
                         enabled = isModified
-                    )
+                    ) else null
                 )
 
             Column(

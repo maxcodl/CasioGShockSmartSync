@@ -37,7 +37,7 @@ class BackgroundHealthReadWiringTest {
 
     private fun ready(cause: ConnectionCause) = SessionState(phase = SessionPhase.Ready(EntryReason.NORMAL), cause = cause)
 
-    private fun src(path: String) = File("src/main/java/org/avmedia/gshockGoogleSync/$path").readText()
+    private fun src(path: String) = File("src/main/java/org/avmedia/gshockGoogleSync/$path").readText().replace("\r\n", "\n")
 
     @Test fun aBackgroundReadStaysOnThePreConnectionScreen() {
         assertEquals(AppScreen.PRE_CONNECTION, screen(ready(ConnectionCause.BACKGROUND_READ)))

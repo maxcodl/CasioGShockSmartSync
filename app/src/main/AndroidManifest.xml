@@ -12,6 +12,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Ride detection on Android 8 and 9 (Google Play services). -->
+    <uses-permission
+        android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION"
+        android:maxSdkVersion="28" />
 
     <!-- Local Health Connect Permissions (on-device only, no cloud) -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
@@ -152,6 +156,10 @@
 
         <receiver
             android:name=".pairing.BleScanReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".history.RideReceiver"
             android:exported="false" />
 
         <receiver

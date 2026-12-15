@@ -76,6 +76,8 @@ class GShockApplication : Application() {
         // The App log: the app's lines and the library's (its log hook) in one rolling file.
         org.avmedia.gshockGoogleSync.log.AppLog.install()
         org.avmedia.gshockGoogleSync.log.DeveloperMode.load(applicationContext)
+        // Ride watching is lost on a reboot or an update: ask for it again (does nothing while it is off).
+        org.avmedia.gshockGoogleSync.history.RideDetector.startIfOn(applicationContext)
         org.avmedia.gshockGoogleSync.ui.health.H5600Session.onStored =
             { org.avmedia.gshockGoogleSync.history.HistoryStore.record(applicationContext, it) }
         org.avmedia.gshockGoogleSync.ui.health.H5600Session.dayMerger =

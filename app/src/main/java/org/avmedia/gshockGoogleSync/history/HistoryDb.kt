@@ -78,11 +78,25 @@ abstract class HistoryDao {
     @Query("SELECT * FROM workout_sample ORDER BY startMs, sport, idx") abstract fun allSamples(): List<WorkoutSampleRow>
     @Query("SELECT * FROM workout_lap WHERE startMs = :startMs AND sport = :sport ORDER BY idx") abstract fun lapsOf(startMs: Long, sport: Int): List<WorkoutLapRow>
     @Query("SELECT * FROM workout_sample WHERE startMs = :startMs AND sport = :sport ORDER BY idx") abstract fun samplesOf(startMs: Long, sport: Int): List<WorkoutSampleRow>
+
+    // Steps the user removed (rides), see StepFixes.
+    @Query("SELECT * FROM step_fix") abstract fun watchFixes(): Flow<List<StepFixRow>>
+    @Query("SELECT * FROM step_fix") abstract fun allFixes(): List<StepFixRow>
+    @Query("SELECT * FROM step_fix WHERE date = :date") abstract fun fixesOf(date: String): List<StepFixRow>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract fun putFix(row: StepFixRow)
+    @Query("DELETE FROM step_fix WHERE date = :date AND hour = :hour") abstract fun clearFix(date: String, hour: Int)
+
+    // Times the phone saw the user in a vehicle, see RideDetector.
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract fun putRide(row: RideRow)
+    @Query("SELECT * FROM ride WHERE endMs IS NULL ORDER BY startMs DESC LIMIT 1") abstract fun openRide(): RideRow?
+    @Query("SELECT * FROM ride WHERE startMs < :toMs AND (endMs IS NULL OR endMs > :fromMs) ORDER BY startMs")
+    abstract fun ridesBetween(fromMs: Long, toMs: Long): List<RideRow>
+    @Query("SELECT * FROM ride ORDER BY startMs") abstract fun watchRides(): Flow<List<RideRow>>
 }
 
 @Database(
-    entities = [DayRow::class, HourRow::class, NightRow::class, WorkoutRow::class, WorkoutLapRow::class, WorkoutSampleRow::class, HrSlotRow::class],
-    version = 3, exportSchema = false,
+    entities = [DayRow::class, HourRow::class, NightRow::class, WorkoutRow::class, WorkoutLapRow::class, WorkoutSampleRow::class, HrSlotRow::class, StepFixRow::class, RideRow::class],
+    version = 4, exportSchema = false,
 )
 abstract class HistoryDb : RoomDatabase() {
     abstract fun dao(): HistoryDao
@@ -106,7 +120,15 @@ abstract class HistoryDb : RoomDatabase() {
             }
         }
 
-        private val instances = java.util.concurrent.ConcurrentHashMap<String, HistoryDb>()
+        /** Version 4 adds the removed steps and the rides; everything else is left as it is. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `step_fix` (`date` TEXT NOT NULL, `hour` INTEGER NOT NULL, `removed` INTEGER NOT NULL, PRIMARY KEY(`date`, `hour`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `ride` (`startMs` INTEGER NOT NULL, `endMs` INTEGER, PRIMARY KEY(`startMs`))")
+            }
+        }
+
+        private val instances =java.util.concurrent.ConcurrentHashMap<String, HistoryDb>()
 
         /** The connected (else the last) watch's history: never another watch's. */
         fun get(context: Context): HistoryDb = forWatch(context, org.avmedia.gshockGoogleSync.watch.CurrentWatch.keyOrLast(context))
@@ -117,7 +139,7 @@ abstract class HistoryDb : RoomDatabase() {
             val name = fileFor(org.avmedia.gshockGoogleSync.watch.AppStores.watchStore(app), watch, app.getDatabasePath(NAME).exists())
             return instances[name] ?: synchronized(this) {
                 instances.getOrPut(name) {
-                    Room.databaseBuilder(app, HistoryDb::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+                    Room.databaseBuilder(app, HistoryDb::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
                 }
             }
         }

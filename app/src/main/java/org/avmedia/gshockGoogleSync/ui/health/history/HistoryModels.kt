@@ -19,6 +19,23 @@ data class HistoryUi(
     val selectedHours: List<HourRow> = emptyList(),
     /** Plain words after an export, empty when nothing happened. */
     val exportNote: String = "",
+    /** The hours of [selected] with steps, with what was removed and what a ride suggests. */
+    val selectedHourFixes: List<HourFix> = emptyList(),
+    /** Steps removed from [selected] as a whole (not from one hour). */
+    val selectedDayRemoved: Int = 0,
+    /** Recent days with a ride whose steps are not yet reviewed, newest first. */
+    val rideDays: List<LocalDate> = emptyList(),
+    val rideDetectionOn: Boolean = false,
+)
+
+/** One hour of a day: [watchSteps] as the watch counted them, [removed] by the user, [suggested] by a ride. */
+data class HourFix(
+    val hour: Int,
+    val label: String,
+    val watchSteps: Int,
+    val removed: Int,
+    val rideMin: Int,
+    val suggested: Int,
 )
 
 class HistoryEvents(
@@ -27,4 +44,7 @@ class HistoryEvents(
     val onSelect: (LocalDate?) -> Unit = {},
     val onExportCsv: () -> Unit = {},
     val onExportJson: () -> Unit = {},
+    /** Remove [steps] from hour [hour] of [date] ([org.avmedia.gshockGoogleSync.history.StepFixRow.DAY] = the whole day); 0 restores. */
+    val onRemoveSteps: (date: LocalDate, hour: Int, steps: Int) -> Unit = { _, _, _ -> },
+    val onRideDetection: (Boolean) -> Unit = {},
 )

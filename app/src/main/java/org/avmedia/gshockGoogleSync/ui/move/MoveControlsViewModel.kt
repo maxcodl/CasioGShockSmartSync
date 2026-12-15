@@ -57,6 +57,10 @@ data class MoveControlsUi(
     val version: MoveSettingCodecs.WatchVersion? = null,
     /** True while the watch is ringing from Find watch. */
     val ringing: Boolean = false,
+    /** Goals besides the step goal (GBD-200 0x43); null = not read. */
+    val goals: MoveSettingCodecs.Goals? = null,
+    /** The interval timer (GBD-200 0x2A); null = not read. */
+    val intervalTimer: MoveSettingCodecs.IntervalTimer? = null,
 )
 
 /** A frame the watch really answered with, not its "FF 81 <code>" = not supported. */
@@ -113,11 +117,17 @@ class MoveControlsViewModel private constructor(
             val faceFrame = access.read(MoveSettingCodecs.RUN_FACE_CODE)
             val versionFrame = access.read(MoveSettingCodecs.VERSION_CODE)
             val names = readTimerNames()
+            // Layouts known for the GBD-200 only.
+            val gbd200 = WatchInfo.model == WatchInfo.WatchModel.GBD_200
+            val goalsFrame = if (gbd200) access.read(MoveSettingCodecs.GOALS_CODE) else null
+            val intervalFrame = if (gbd200) access.read(MoveSettingCodecs.INTERVAL_TIMER_CODE) else null
 
             _ui.update {
                 it.copy(
                     working = false,
                     loaded = true,
+                    goals = goalsFrame?.let(MoveSettingCodecs::parseGoals),
+                    intervalTimer = intervalFrame?.let(MoveSettingCodecs::parseIntervalTimer),
                     alertAnimation = bleFrame?.let(MoveSettingCodecs::parseBleExtraAlerts)?.animation,
                     timerNames = names,
                     runFace = faceFrame?.let(MoveSettingCodecs::parseRunFace),
@@ -196,13 +206,48 @@ class MoveControlsViewModel private constructor(
     fun setTimerName(index: Int, name: String) {
         if (index !in MoveSettingCodecs.TIMER_NAME_INDICES) return
         if (MoveSettingCodecs.cleanTimerName(name).isBlank()) {
-            _ui.update { it.copy(statusMessage = "Use letters, numbers, space, _ - or .") }
+            _ui.update { it.copy(statusMessage = "Use letters, numbers or / + - _ ! ? &") }
             return
         }
         viewModelScope.launch(ioDispatcher) {
             _ui.update { it.copy(working = true) }
             val msg = resultMessage(access.updateTimerName(index, name), KEY_TIMERS)
             _ui.update { it.copy(working = false, timerNames = readTimerNames().ifEmpty { it.timerNames }, statusMessage = msg) }
+        }
+    }
+
+    /**
+     * Writes the goals besides the step goal. The watch answers 0 for daily kcal and daily distance, so those bytes are
+     * not compared when it is read back.
+     */
+    fun setGoals(goals: MoveSettingCodecs.Goals) {
+        viewModelScope.launch(ioDispatcher) {
+            _ui.update { it.copy(working = true) }
+            val result = access.update(
+                MoveSettingCodecs.GOALS_CODE, MoveSettingCodecs.GOALS_BYTES,
+                change = { MoveSettingCodecs.withGoals(it, goals) },
+                matches = { back, expected ->
+                    back.size == expected.size && back.indices.all { i -> i in MoveSettingCodecs.GOALS_WRITE_ONLY_BYTES || back[i] == expected[i] }
+                },
+            )
+            val back = access.read(MoveSettingCodecs.GOALS_CODE)?.let(MoveSettingCodecs::parseGoals)
+            // Keep what was written for the two goals the watch does not echo.
+            val shown = back?.copy(dailyKcal = goals.dailyKcal, dailyDistanceM = goals.dailyDistanceM) ?: _ui.value.goals
+            _ui.update { it.copy(working = false, goals = shown, statusMessage = resultMessage(result, KEY_GOALS)) }
+        }
+    }
+
+    /** Writes the interval timer: [timer] repeat 1..20, 5 steps of 0..3600 s (0 = skipped). */
+    fun setIntervalTimer(timer: MoveSettingCodecs.IntervalTimer) {
+        if (MoveSettingCodecs.encodeIntervalTimer(timer) == null) {
+            _ui.update { it.copy(statusMessage = "Repeat 1 to 20 times, each step up to 60 minutes.") }
+            return
+        }
+        viewModelScope.launch(ioDispatcher) {
+            _ui.update { it.copy(working = true) }
+            val result = access.update(MoveSettingCodecs.INTERVAL_TIMER_CODE, MoveSettingCodecs.INTERVAL_TIMER_BYTES, change = { MoveSettingCodecs.encodeIntervalTimer(timer) })
+            val back = access.read(MoveSettingCodecs.INTERVAL_TIMER_CODE)?.let(MoveSettingCodecs::parseIntervalTimer)
+            _ui.update { it.copy(working = false, intervalTimer = back ?: it.intervalTimer, statusMessage = resultMessage(result, KEY_INTERVAL)) }
         }
     }
 
@@ -370,6 +415,8 @@ class MoveControlsViewModel private constructor(
         const val RING_MS = 5_000L
         const val KEY_ANIMATION = "animation"
         const val KEY_TIMERS = "timers"
+        const val KEY_GOALS = "goals"
+        const val KEY_INTERVAL = "interval"
         const val KEY_RUN_FACE = "run_face"
         const val KEY_RECONNECT = "reconnect"
         const val KEY_FAST_SYNC = "fast_sync"

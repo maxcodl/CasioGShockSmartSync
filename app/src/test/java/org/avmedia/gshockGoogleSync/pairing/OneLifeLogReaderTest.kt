@@ -20,7 +20,8 @@ class OneLifeLogReaderTest {
 
     @Test fun onlyTheKnownPlacesStartALifeLogRead() {
         assertTrue("sources not found from ${File(".").absolutePath}", sources.isNotEmpty())
-        val allowed = setOf("HealthViewModel.kt", "WatchVariables.kt", "ActionContainer.kt", "BackgroundHealthRead.kt")
+        // SessionEventBridge: the GBD-200 step read on every connection (the watch drops hours once sent).
+        val allowed = setOf("HealthViewModel.kt", "WatchVariables.kt", "ActionContainer.kt", "BackgroundHealthRead.kt", "SessionEventBridge.kt")
         val found = offenders("getStepCount(", allowed)
         assertTrue("start LifeLog reads through known places: $found", found.isEmpty())
     }

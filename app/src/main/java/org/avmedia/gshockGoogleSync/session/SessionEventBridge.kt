@@ -23,7 +23,7 @@ class SessionEventBridge @Inject constructor(
 
     /**
      * GBD-200: the watch sends only today and the hours not yet synced, and drops them once sent; its week and month
-     * screens cannot be read. So every connection reads and stores the steps, as the Casio app does, opened or not.
+     * screens cannot be read. So every connection reads and stores the steps, whether the app is open or not.
      */
     private fun recordStepsInBackground() {
         if (org.avmedia.gshockapi.WatchInfo.model != org.avmedia.gshockapi.WatchInfo.WatchModel.GBD_200) return

@@ -120,6 +120,16 @@ fun MoveControlsScreen(
                 }
             }
 
+            val interval = ui.intervalTimer
+            if (interval != null && MoveControlsViewModel.KEY_INTERVAL !in ui.hidden) item(key = "interval") {
+                IntervalTimerSection(interval, ui.timerNames, ui.working, viewModel::setIntervalTimer)
+            }
+
+            val goals = ui.goals
+            if (goals != null && MoveControlsViewModel.KEY_GOALS !in ui.hidden) item(key = "goals") {
+                GoalsSection(goals, ui.working, viewModel::setGoals)
+            }
+
             val face = ui.runFace
             if (face != null && MoveControlsViewModel.KEY_RUN_FACE !in ui.hidden) item(key = "run_face") {
                 SectionHeader(Sym.Tune, "Run screen", subtitle = "Data field in each of the 9 places")
@@ -283,7 +293,7 @@ private fun TimerNameDialog(initial: String, onDismiss: () -> Unit, onSave: (Str
                 value = text,
                 onValueChange = { text = MoveSettingCodecs.cleanTimerName(it) },
                 singleLine = true,
-                supportingText = { Text("${clean.length} / ${MoveSettingCodecs.TIMER_NAME_MAX_LEN}. Letters, numbers, space, _ - .") },
+                supportingText = { Text("${clean.length} / ${MoveSettingCodecs.TIMER_NAME_MAX_LEN}. Letters, numbers and / + - _ ! ? &. A space becomes _.") },
             )
         },
         confirmButton = { TextButton(onClick = { onSave(clean) }, enabled = clean.isNotBlank()) { Text("Save") } },
