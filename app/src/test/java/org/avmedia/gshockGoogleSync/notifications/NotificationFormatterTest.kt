@@ -20,6 +20,13 @@ class NotificationFormatterTest {
     private val noon = LocalTime.of(12, 0)
 
     @Test
+    fun calendarTimeRangeHasNoBoxes() {
+        assertEquals("5 - 6 PM", NotificationFormatter.withoutEmoji("5 – 6 PM"))
+        assertEquals("It's \"ok\"...", NotificationFormatter.withoutEmoji("It’s “ok”…"))
+        assertEquals("Rs500 * 2x", NotificationFormatter.withoutEmoji("₹500 • 2×"))
+    }
+
+    @Test
     fun shortAppNames() {
         assertEquals("WA", ShortAppNames.of("com.whatsapp", "WhatsApp"))
         assertEquals("GM", ShortAppNames.of("x.y", "Google Maps"))

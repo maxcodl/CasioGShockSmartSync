@@ -139,6 +139,21 @@ object NotificationFormatter {
     fun withoutEmoji(s: String): String {
         val sb = StringBuilder()
         for (cp in s.codePoints().toArray()) {
+            // Typographic spaces, dashes, quotes and "…" (e.g. Calendar's "5 – 6 PM") draw as boxes: use plain ones.
+            when (cp) {
+                0x00A0, in 0x2000..0x200A, 0x202F, 0x205F -> { sb.append(' '); continue }
+                in 0x2010..0x2015, 0x2212 -> { sb.append('-'); continue }
+                0x2018, 0x2019, 0x201A, 0x2032 -> { sb.append('\''); continue }
+                0x201C, 0x201D, 0x201E, 0x2033 -> { sb.append('"'); continue }
+                0x2026 -> { sb.append("..."); continue }
+                0x2022, 0x2023, 0x2043, 0x2219 -> { sb.append('*'); continue }
+                0x20B9 -> { sb.append("Rs"); continue }
+                0x20AC -> { sb.append("EUR"); continue }
+                0x2264 -> { sb.append("<="); continue }
+                0x2265 -> { sb.append(">="); continue }
+                0x2260 -> { sb.append("!="); continue }
+                0x00D7 -> { sb.append('x'); continue }
+            }
             val type = Character.getType(cp)
             val drop = cp >= 0x1F000 || (cp >= 0x100 && !watchHasSymbol(cp) && (
                 type == Character.OTHER_SYMBOL.toInt() || type == Character.FORMAT.toInt() ||
