@@ -47,7 +47,7 @@ internal fun GoalsSection(goals: MoveSettingCodecs.Goals, working: Boolean, onSa
         )
     }
     when (editing) {
-        "kcal" -> NumberDialog("Daily calories", goals.dailyKcal, "kcal", 0..9999, { editing = null }) { onSave(goals.copy(dailyKcal = it)); editing = null }
+        "kcal" -> NumberDialog("Daily calories", goals.dailyKcal, "kcal", 1..60000, { editing = null }) { onSave(goals.copy(dailyKcal = it)); editing = null }
         // Daily distance is kept in steps of 5 m, monthly distance in steps of 100 m: entered in tenths of a km.
         "day" -> NumberDialog("Daily distance, tenths of a km", goals.dailyDistanceM / 100, "x 0.1 km", 0..3000, { editing = null }) {
             onSave(goals.copy(dailyDistanceM = it * 100)); editing = null
