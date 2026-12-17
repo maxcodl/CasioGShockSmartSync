@@ -51,7 +51,7 @@ internal fun NotificationSettingsContent(
     var picker by remember { mutableStateOf<Picker?>(null) }
     val can = !ui.working
     val s = ui.sounds
-    AppSubScreen(title = "Notification settings", onBack = onBack) {
+    AppSubScreen(title = "Watch notifications", onBack = onBack) {
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).fillMaxWidth()) {
             // Laid out like Settings: a short intro, then section headers over grouped cards.
             Text(

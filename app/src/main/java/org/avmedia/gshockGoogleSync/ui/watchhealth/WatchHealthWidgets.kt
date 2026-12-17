@@ -206,7 +206,7 @@ fun WatchHealthLinks(
         if (showHealthFamily) add(Triple(c.Watch, "Watch face" to "Choose what the watch shows", onOpenWatchFace))
         if (showTide) add(Triple(c.Language, "Tide" to "Tide graph and location", onOpenTide))
         if (showHealthFamily) add(Triple(c.Tune, "Watch health settings" to "Heart rate, sleep and more", onOpenWatchHealth))
-        if (showNotifications) add(Triple(c.NotificationsActive, "Notification settings" to "How alerts look and sound on the watch", onOpenNotifications))
+        if (showNotifications) add(Triple(c.NotificationsActive, "Watch notifications" to "Watch sound, vibration and pop-ups", onOpenNotifications))
         if (showHealthFamily) add(Triple(c.Timer, "Activity settings" to "Workouts and goals", onOpenWorkouts))
         if (showMoveControls) add(Triple(c.Tune, "More watch controls" to "Bluetooth link and auto-light", onOpenMoveControls))
     }
