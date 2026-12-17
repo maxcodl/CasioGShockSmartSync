@@ -69,7 +69,13 @@ fun PhoneNotificationsCard(onCustomize: () -> Unit = {}) {
     var mode by remember(watch) { mutableStateOf(settings.mode(watch)) }
     var allowed by remember(watch) { mutableStateOf(settings.allowed(watch)) }
     var picking by remember { mutableStateOf(false) }
-    val warning = remember(mode) { NotificationAccess.warning(context, watch) }
+    // Checked again on every resume: coming back from Android's settings with access on removes the warning.
+    var resumes by remember { mutableStateOf(0) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose {}
+    }
+    val warning = remember(mode, resumes) { NotificationAccess.warning(context, watch) }
 
     PhoneNotificationsContent(
         mode, allowed.size, { mode = it; settings.setMode(watch, it) }, { picking = true },
