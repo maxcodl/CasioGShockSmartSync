@@ -146,6 +146,13 @@ class SessionManager @Inject constructor(
                 Timber.w("Ignoring API error while the session is Ready: $reason")
                 return
             }
+            if (phase is SessionPhase.Connecting) {
+                // A BLE/API error can arrive before the current reconnect attempt has ended.
+                // Do not close the session here; keep the retry window alive and let
+                // ConnectionFailed or Disconnect finish the attempt.
+                Timber.w("Ignoring transient API error while connecting: $reason")
+                return
+            }
             onDisconnected(reason = reason)
         }
     }

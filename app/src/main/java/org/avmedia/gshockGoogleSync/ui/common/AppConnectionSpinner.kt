@@ -50,7 +50,7 @@ fun AppConnectionSpinner(visible: Boolean, modifier: Modifier = Modifier, linkUp
         ) {
             CircularProgressIndicator()
             Text(
-                text = if (linkUp) "Syncing with the watch..." else "Waiting for the watch...",
+                text = if (linkUp) "Connecting to the watch..." else "Waiting for the watch...",
                 style = MaterialTheme.typography.bodyMedium,
             )
             // The connecting screen already tells the user to hold the watch button; a second hint would repeat it.

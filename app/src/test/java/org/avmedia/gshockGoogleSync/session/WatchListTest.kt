@@ -79,6 +79,16 @@ class WatchListTest {
         assertEquals(AppScreen.WATCH_LIST, screen(m))
     }
 
+    @Test fun apiErrorWhileConnectingKeepsTheRetrySessionAlive() {
+        val m = SessionManager(repository)
+        m.onConnecting(watch)
+
+        m.onApiError("Connection error: temporary GATT failure")
+
+        assertTrue("transient API errors must not close an active connection attempt", m.sessionState.value.phase is SessionPhase.Connecting)
+        assertFalse("the retry session must not become a fatal closed state", m.sessionState.value.phase is SessionPhase.Closed)
+    }
+
     @Test fun everySessionStateKeepsTheOpenList() {
         val states = listOf(
             SessionState(),

@@ -170,7 +170,7 @@
     <string name="ms_between_10000_and_10000">ms between -10000 and 10000</string>
     <string name="sending_time_to_watch">Sending time to watch…</string>
     <string name="time_set">Time Set</string>
-    <string name="apierror_ensure_the_official_g_shock_app_is_not_running">ApiError! Ensure the official manufacturer app is not running.</string>
+    <string name="apierror_ensure_the_official_g_shock_app_is_not_running">Couldn\'t connect to the watch. Move it closer and try again.</string>
     <string name="bluetooth_is_not_enabled">Bluetooth is not enabled.</string>
     <string name="disconnected_due_to_inactivity">Disconnected due to inactivity.</string>
     <string name="waiting_for_watch" translatable="false">Waiting for %1$s... press its connect button</string>
