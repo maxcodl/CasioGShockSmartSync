@@ -7,9 +7,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import org.avmedia.gshockGoogleSync.theme.GShockSmartSyncTheme
+import org.avmedia.gshockGoogleSync.R
+import org.avmedia.gshockGoogleSync.ui.others.ConnectedPanel
+import org.avmedia.gshockGoogleSync.ui.others.ConnectingPanel
+import org.avmedia.gshockGoogleSync.ui.others.WaitingPanel
 import org.avmedia.gshockGoogleSync.ui.others.PairedDeviceList
 import org.avmedia.gshockGoogleSync.ui.others.PAIRED_DEVICES_TAG
 import org.avmedia.gshockGoogleSync.ui.others.PreConnectionViewModel.DeviceItem
@@ -31,6 +38,68 @@ class PreConnectionScreenshotTest : ScreenshotTest() {
     @Test fun switchOnDark() = snap("watch_list_simple_switch_on", true) { List(true) }
     @Test fun switchOffLight() = snap("watch_list_simple_switch_off", false) { List(false) }
     @Test fun switchOffDark() = snap("watch_list_simple_switch_off", true) { List(false) }
+    @Test fun gbdSplashPositive() = snap("gbd_splash_positive", false) {
+        org.avmedia.gshockGoogleSync.ui.others.GbdWatch(androidx.compose.ui.Modifier.height(300.dp), connecting = org.avmedia.gshockGoogleSync.ui.others.ConnectingLook.POSITIVE)
+    }
+    @Test fun gbdSplashNegative() = snap("gbd_splash_negative", false) {
+        org.avmedia.gshockGoogleSync.ui.others.GbdWatch(androidx.compose.ui.Modifier.height(300.dp), connecting = org.avmedia.gshockGoogleSync.ui.others.ConnectingLook.NEGATIVE)
+    }
+
+    @Test
+    fun connectedPanelNamesTheWatchAsConnected() {
+        composeRule.setContent {
+            GShockSmartSyncTheme {
+                Box {
+                    ConnectedPanel("GBD-200", R.drawable.gbd_200)
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Connected to GBD-200").assertExists()
+        composeRule.onNodeWithText("Tap the connected watch or use Back to return.").assertExists()
+    }
+
+    @Test
+    fun waitingPanelDoesNotSayConnectingBeforeWatchIsFound() {
+        composeRule.setContent {
+            GShockSmartSyncTheme {
+                Box { WaitingPanel("GBD-200", R.drawable.gbd_200) }
+            }
+        }
+
+        composeRule.onNodeWithText("Waiting for GBD-200").assertExists()
+        composeRule.onAllNodesWithText("Connecting to GBD-200").assertCountEquals(0)
+    }
+
+    @Test
+    fun connectingPanelIsUsedAfterWatchIsFound() {
+        composeRule.setContent {
+            GShockSmartSyncTheme {
+                Box { ConnectingPanel("GBD-200", R.drawable.gbd_200) }
+            }
+        }
+
+        composeRule.onNodeWithText("Connecting to GBD-200").assertExists()
+        composeRule.onAllNodesWithText("Waiting for GBD-200").assertCountEquals(0)
+    }
+
+    @Test
+    fun choosingAWatchCardCallsTheConnectedWatchChoice() {
+        var chosenAddress: String? = null
+        composeRule.setContent {
+            GShockSmartSyncTheme {
+                PairedDeviceList(
+                    listOf(ga),
+                    onChoose = { chosenAddress = it.address },
+                    onDisassociate = {},
+                    onAllowConnection = { _, _ -> },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("GA-B2100").performClick()
+        assertEquals(ga.address, chosenAddress)
+    }
 
     @Test
     fun cardKeepsItsHeightWhileTheListScrolls() {

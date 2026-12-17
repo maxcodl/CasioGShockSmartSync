@@ -45,9 +45,9 @@ fun AppNavigationHost(
     LinkBarLayout(sessionState.link, Modifier.fillMaxSize().padding(contentPadding)) {
         when (state.screen) {
             AppScreen.INITIAL, AppScreen.PRE_CONNECTION, AppScreen.ERROR -> Box(Modifier.fillMaxSize()) {
-                PreConnectionScreen()
+                PreConnectionScreen(sessionState = sessionState)
                 AppConnectionSpinner(
-                    visible = state.showConnectionSpinner,
+                    visible = state.showConnectionSpinner && sessionState.isSetupComplete,
                     linkUp = sessionState.isSetupComplete,
                     // Under the watch picture and its text, above the Add Watch button; in the middle it covered the picture.
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 130.dp, start = 24.dp, end = 24.dp)
@@ -64,7 +64,7 @@ fun AppNavigationHost(
             AppScreen.WATCH_LIST -> {
                 // No Back button: the back gesture, or a tap on the connected watch's card, returns to its screens.
                 androidx.activity.compose.BackHandler(onBack = viewModel::closeWatchList)
-                PreConnectionScreen(watchSwitch = viewModel.watchSwitch)
+                PreConnectionScreen(watchSwitch = viewModel.watchSwitch, sessionState = sessionState)
             }
         }
     }

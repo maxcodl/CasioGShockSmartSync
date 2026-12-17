@@ -53,6 +53,7 @@ internal const val PAIRED_DEVICES_TAG = "pairedDevices"
 @Composable
 fun PairedDeviceList(
     devices: List<PreConnectionViewModel.DeviceItem>,
+    onChoose: ((PreConnectionViewModel.DeviceItem) -> Unit)? = null,
     onDisassociate: (PreConnectionViewModel.DeviceItem) -> Unit,
     onAllowConnection: (PreConnectionViewModel.DeviceItem, Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -66,7 +67,7 @@ fun PairedDeviceList(
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            devices.forEach { device -> DeviceRow(device, onDisassociate, onAllowConnection) }
+            devices.forEach { device -> DeviceRow(device, onChoose, onDisassociate, onAllowConnection) }
         }
     }
 }
@@ -74,10 +75,15 @@ fun PairedDeviceList(
 @Composable
 private fun DeviceRow(
     device: PreConnectionViewModel.DeviceItem,
+    onChoose: ((PreConnectionViewModel.DeviceItem) -> Unit)?,
     onDisassociate: (PreConnectionViewModel.DeviceItem) -> Unit,
     onAllowConnection: (PreConnectionViewModel.DeviceItem, Boolean) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onChoose != null) Modifier.clickable(role = Role.Button) { onChoose(device) } else Modifier),
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             RemoveButton(onClick = { onDisassociate(device) })
             Spacer(modifier = Modifier.width(4.dp))
@@ -127,7 +133,7 @@ private fun DeviceRow(
 @Composable
 fun RemoveButton(onClick: () -> Unit) {
     Box(
-        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 24.dp).clickable(onClick = onClick, role = Role.Button),
+        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable(onClick = onClick, role = Role.Button),
         contentAlignment = Alignment.Center,
     ) {
         Box(

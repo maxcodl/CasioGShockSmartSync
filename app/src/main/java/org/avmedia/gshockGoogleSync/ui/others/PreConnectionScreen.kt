@@ -74,6 +74,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.avmedia.gshockGoogleSync.session.LinkState
+import org.avmedia.gshockGoogleSync.session.SessionPhase
+import org.avmedia.gshockGoogleSync.session.SessionState
 import org.avmedia.gshockGoogleSync.session.WatchList
 import org.avmedia.gshockGoogleSync.session.WatchSwitch
 import androidx.compose.runtime.setValue
@@ -104,6 +107,7 @@ fun PreConnectionScreen(
     ptrConnectionViewModel: PreConnectionViewModel = viewModel(),
     /** Set when the list is opened from the connected screens: the choice (a tap on the connected watch goes back to it). */
     watchSwitch: WatchSwitch? = null,
+    sessionState: SessionState = SessionState(),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -278,11 +282,27 @@ fun PreConnectionScreen(
                     .fillMaxWidth()) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (pairedDevices.isNotEmpty()) {
-                            ConnectingPanel(
-                                name = (pairedDevices.firstOrNull { it.isLastUsed } ?: pairedDevices.first()).name,
-                                imageResId = watchImageResId(watchName),
-                                modifier = Modifier.align(Alignment.Center),
-                            )
+                            val pairedName = (pairedDevices.firstOrNull { it.isLastUsed } ?: pairedDevices.first()).name
+                            val watchIsReady = watchSwitch != null && sessionState.phase is SessionPhase.Ready
+                            if (watchIsReady && sessionState.link == LinkState.UP) {
+                                ConnectedPanel(
+                                    name = pairedName,
+                                    imageResId = watchImageResId(watchName),
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            } else if (sessionState.isSetupComplete) {
+                                ConnectingPanel(
+                                    name = pairedName,
+                                    imageResId = watchImageResId(watchName),
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            } else {
+                                WaitingPanel(
+                                    name = pairedName,
+                                    imageResId = watchImageResId(watchName),
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            }
                         } else {
                         androidx.compose.material3.MaterialTheme.colorScheme.let { cs ->
                             org.avmedia.gshockGoogleSync.ui.common.SpinningShape(
@@ -311,6 +331,7 @@ fun PreConnectionScreen(
                         ) {
                             PairedDeviceList(
                                 devices = pairedDevices,
+                                onChoose = watchSwitch?.let { switch -> { device -> switch.choose(device.address) } },
                                 onDisassociate = { device ->
                                     ptrConnectionViewModel.disassociate(context, device.address)
                                 },
@@ -369,9 +390,69 @@ fun PreConnectionScreen(
 
 // --- Composable Components ---
 
-/** Shown instead of the pairing page when a watch is already saved: the app is just waiting for it to connect. */
+/** Shown in the watch list while the selected watch is already connected. */
 @Composable
-private fun ConnectingPanel(name: String, imageResId: Int, modifier: Modifier = Modifier) {
+internal fun ConnectedPanel(name: String, imageResId: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+    ) {
+        if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200) {
+            GbdWatch(Modifier.height(300.dp), WatchScript.IDLE, rememberWatchClock(WatchScript.IDLE))
+        } else androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(imageResId),
+            contentDescription = null,
+            modifier = Modifier.height(300.dp),
+        )
+        Text(
+            "Connected to $name",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        )
+        Text(
+            "Tap the connected watch or use Back to return.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}
+
+/** Shown while no saved watch has appeared yet. */
+@Composable
+internal fun WaitingPanel(name: String, imageResId: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+    ) {
+        if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200) {
+            GbdWatch(Modifier.height(300.dp), WatchScript.IDLE, rememberWatchClock(WatchScript.IDLE), connecting = ConnectingLook.POSITIVE)
+        } else androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(imageResId),
+            contentDescription = null,
+            modifier = Modifier.height(300.dp),
+        )
+        Text(
+            "Waiting for $name",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        )
+        Text(
+            if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200)
+                "Keep the watch near the phone. If it is lying still, pick it up or move it to wake it."
+            else "Keep the watch near the phone and wake it if needed.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}
+
+/** Shown after the watch has been found and BLE setup is in progress. */
+@Composable
+internal fun ConnectingPanel(name: String, imageResId: Int, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -379,7 +460,7 @@ private fun ConnectingPanel(name: String, imageResId: Int, modifier: Modifier = 
     ) {
         if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200) {
             // No button-hold hint: holding a button does not start Bluetooth on the GBD-200.
-            GbdWatch(Modifier.height(300.dp), WatchScript.IDLE, rememberWatchClock(WatchScript.IDLE))
+            GbdWatch(Modifier.height(300.dp), WatchScript.IDLE, rememberWatchClock(WatchScript.IDLE), connecting = ConnectingLook.NEGATIVE)
         } else androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(imageResId),
             contentDescription = null,
@@ -392,8 +473,8 @@ private fun ConnectingPanel(name: String, imageResId: Int, modifier: Modifier = 
         )
         Text(
             if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200)
-                "Keep the watch near the phone. If it is lying still, pick it up or move it to wake it, and it will connect on its own."
-            else "Press and hold the watch button for 3 seconds if it does not connect on its own.",
+                "The watch was found. Setting up the Bluetooth connection."
+            else "The watch was found. Setting up the Bluetooth connection.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
