@@ -317,7 +317,7 @@ class MoveControlsViewModel private constructor(
     }
 
     fun pushRunLocationPing(tenthsKm: Int) {
-        val frame = MoveSettingCodecs.encodeRunModeLocation(command = 1, value = tenthsKm.coerceIn(0, 65000))
+        val frame = MoveSettingCodecs.encodeRunDistance(tenthsKm * 100)
         sendRawCmd(frame)
         _ui.update { it.copy(statusMessage = "Sent 0x48 run distance telemetry (${tenthsKm / 10.0} km).") }
     }

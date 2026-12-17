@@ -361,7 +361,7 @@ class LocalActivityTracker(
         if (tenthsKm > 0 && tenthsKm != lastPushedTenthsKm && tenthsKm % 2 == 0) {
             lastPushedTenthsKm = tenthsKm
             runCatching {
-                push(MoveSettingCodecs.encodeRunModeLocation(command = 1, value = tenthsKm))
+                push(MoveSettingCodecs.encodeRunDistance(distanceMeters.toInt()))
             }
             _state.update { it.copy(watchAssistedGpsPushed = true) }
         }

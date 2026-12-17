@@ -54,7 +54,7 @@ class MoveControlsViewModelTest {
 
         assertArrayEquals(MoveSettingCodecs.encodeSynchronousBuzzerStart(2), rawSent[0])
         assertArrayEquals(MoveSettingCodecs.encodeSynchronousBuzzerStop(2), rawSent[1])
-        assertArrayEquals(MoveSettingCodecs.encodeRunModeLocation(command = 1, value = 15), rawSent[2])
+        assertArrayEquals(MoveSettingCodecs.encodeRunDistance(1500), rawSent[2])
         assertEquals(1, handCmds.size)
         assertEquals(HandSetIOFunctional.HandSetCommand(2, 1, 40), handCmds[0][0])
         assertTrue(vm.ui.value.statusMessage.contains("confirmed"))
