@@ -188,7 +188,6 @@ fun GbdWatch(
     clock: State<Float>? = null,
     connected: Boolean = false,
     screen: GbdScreen? = null,
-    connecting: ConnectingLook? = null,
 ) {
     val measurer = rememberTextMeasurer()
     // The live time on the watch screen, ticking each second.
@@ -229,14 +228,11 @@ fun GbdWatch(
                 scene.btSolid || (scene.btBlink && blinkOn) -> LCD_FG
                 else -> LCD_DIM
             }
-            if (connecting != null) connectingScreen(measurer, paths, connecting) else if (screen != null) svgScreen(measurer, paths, if (connected) LCD_FG else LCD_DIM, screen, now) else when (scene.screen) {
+            if (screen != null) svgScreen(measurer, paths, if (connected) LCD_FG else LCD_DIM, screen, now) else when (scene.screen) {
                 Screen.TIME -> svgScreen(measurer, paths, bt, GbdScreen.TIME, now)
                 Screen.MENU -> menuScreen(measurer, paths, bt, scene.row, now)
-                Screen.PAIR -> {
-                    bluetooth(160f, 214f, 7f, if (scene.btBlink && !blinkOn) LCD_DIM else LCD_FG)
-                    text(measurer, "PAIRING", 160f, 254f, 16f, LCD_FG)
-                    text(measurer, "ON", 160f, 276f, 15f, LCD_FG)
-                }
+                // While pairing the watch flashes its G-SHOCK splash, light and dark in turn.
+                Screen.PAIR -> splashScreen(measurer, paths, if (blinkOn) SPLASH_POSITIVE else SPLASH_NEGATIVE)
                 Screen.CONNECTED -> {
                     bluetooth(160f, 214f, 7f, LCD_FG)
                     text(measurer, "CONNECTED", 160f, 258f, 13f, LCD_FG)
@@ -293,10 +289,7 @@ private fun DrawScope.menuScreen(m: TextMeasurer, p: WatchPaths, bt: Color, sele
     if (selected < 2) settingPage(m, p, bt, 2, selected, now) else settingPage(m, p, bt, 3, 0, now)
 }
 
-/** How the drawn watch's display looks while it connects: [POSITIVE] is a light display, [NEGATIVE] a dark one. */
-enum class ConnectingLook { POSITIVE, NEGATIVE }
-
-/** The colours of one look: display background, the emblem (ring, banner, badge), and the text and notch on it. */
+/** The colours of one splash look: display background, the emblem (ring, banner, badge), and the text and notch on it. */
 private data class SplashColors(val bg: Color, val emblem: Color, val onEmblem: Color, val notch: Color, val badgeEdge: Color)
 
 private val SPLASH_POSITIVE = SplashColors(
@@ -307,12 +300,11 @@ private val SPLASH_NEGATIVE = SplashColors(
 )
 
 /**
- * The watch's own G-SHOCK splash, shown while it connects: a thick ring with a down-pointing notch at 12 o'clock, a banner
+ * The watch's own G-SHOCK splash, shown while it pairs: a thick ring with a down-pointing notch at 12 o'clock, a banner
  * across the middle with the wide G-SHOCK wordmark, and a tilted SHOCK / RESIST badge below. All in the 320 x 480 space,
  * clipped to the display.
  */
-private fun DrawScope.connectingScreen(m: TextMeasurer, p: WatchPaths, look: ConnectingLook) {
-    val c = if (look == ConnectingLook.POSITIVE) SPLASH_POSITIVE else SPLASH_NEGATIVE
+private fun DrawScope.splashScreen(m: TextMeasurer, p: WatchPaths, c: SplashColors) {
     clipPath(p.lcdPanel) {
         drawPath(p.lcdPanel, c.bg)
         drawCircle(c.emblem, radius = 50f, center = Offset(160f, 231f), style = Stroke(16f))

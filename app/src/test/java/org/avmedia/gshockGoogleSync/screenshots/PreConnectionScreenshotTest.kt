@@ -38,11 +38,12 @@ class PreConnectionScreenshotTest : ScreenshotTest() {
     @Test fun switchOnDark() = snap("watch_list_simple_switch_on", true) { List(true) }
     @Test fun switchOffLight() = snap("watch_list_simple_switch_off", false) { List(false) }
     @Test fun switchOffDark() = snap("watch_list_simple_switch_off", true) { List(false) }
-    @Test fun gbdSplashPositive() = snap("gbd_splash_positive", false) {
-        org.avmedia.gshockGoogleSync.ui.others.GbdWatch(androidx.compose.ui.Modifier.height(300.dp), connecting = org.avmedia.gshockGoogleSync.ui.others.ConnectingLook.POSITIVE)
-    }
-    @Test fun gbdSplashNegative() = snap("gbd_splash_negative", false) {
-        org.avmedia.gshockGoogleSync.ui.others.GbdWatch(androidx.compose.ui.Modifier.height(300.dp), connecting = org.avmedia.gshockGoogleSync.ui.others.ConnectingLook.NEGATIVE)
+    // The pairing guide at 8 s, the PAIRING step: the watch shows its G-SHOCK splash.
+    @Test fun gbdGuidePairingSplash() = snap("gbd_guide_pairing_splash", false) {
+        org.avmedia.gshockGoogleSync.ui.others.GbdWatch(
+            androidx.compose.ui.Modifier.height(300.dp), org.avmedia.gshockGoogleSync.ui.others.WatchScript.GUIDE,
+            androidx.compose.runtime.mutableFloatStateOf(8f),
+        )
     }
 
     @Test

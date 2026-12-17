@@ -128,7 +128,7 @@ fun WatchImageWithOverlay(
             if (drawn) {
                 GbdWatch(
                     Modifier.offset(x = imgLeft, y = imgTop).size(drawnW, drawnH),
-                    WatchScript.GUIDE, clock, connecting = ConnectingLook.POSITIVE,
+                    WatchScript.GUIDE, clock,
                 )
             } else Image(
                 painter = painter,

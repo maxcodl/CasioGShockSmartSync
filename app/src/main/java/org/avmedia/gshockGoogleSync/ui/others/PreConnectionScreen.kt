@@ -428,7 +428,7 @@ internal fun WaitingPanel(name: String, imageResId: Int, modifier: Modifier = Mo
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
     ) {
         if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200) {
-            GbdWatch(Modifier.height(300.dp), WatchScript.IDLE, rememberWatchClock(WatchScript.IDLE), connecting = ConnectingLook.POSITIVE)
+            GbdWatch(Modifier.height(300.dp), WatchScript.IDLE, rememberWatchClock(WatchScript.IDLE))
         } else androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(imageResId),
             contentDescription = null,
@@ -460,7 +460,7 @@ internal fun ConnectingPanel(name: String, imageResId: Int, modifier: Modifier =
     ) {
         if (imageResId == org.avmedia.gshockGoogleSync.R.drawable.gbd_200) {
             // No button-hold hint: holding a button does not start Bluetooth on the GBD-200.
-            GbdWatch(Modifier.height(300.dp), WatchScript.IDLE, rememberWatchClock(WatchScript.IDLE), connecting = ConnectingLook.NEGATIVE)
+            GbdWatch(Modifier.height(300.dp), WatchScript.IDLE, rememberWatchClock(WatchScript.IDLE))
         } else androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(imageResId),
             contentDescription = null,
