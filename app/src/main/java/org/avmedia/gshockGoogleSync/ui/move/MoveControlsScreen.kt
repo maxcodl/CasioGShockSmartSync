@@ -238,12 +238,19 @@ fun MoveControlsScreen(
                 SettingsGroup {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         TonalAppButton(
-                            text = "Scan registers",
+                            text = if (ui.working && ui.statusMessage.startsWith("Reading Move")) "Scanning registers…" else "Scan registers",
                             onClick = viewModel::inspectMoveRegisters,
                             enabled = !ui.working,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        if (ui.inspectedRegisters.isEmpty()) {
+                        if (ui.working && ui.statusMessage.startsWith("Reading Move")) {
+                            Text(
+                                text = "Reading registers; this can take about a minute.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        } else if (ui.inspectedRegisters.isEmpty()) {
                             Text(
                                 text = "Tap Scan registers while connected to inspect 0x11..0x84 registers directly from the watch.",
                                 style = MaterialTheme.typography.bodySmall,
