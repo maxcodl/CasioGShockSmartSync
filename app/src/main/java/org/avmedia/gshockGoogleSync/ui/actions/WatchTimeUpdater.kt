@@ -30,5 +30,6 @@ class WatchTimeUpdater @Inject constructor(
 
         // Keep timeMs NULL so we get system time just before sending it for better accuracy.
         api.setTime(timeMs = null, offsetFormSystemTime = fineAdjustment + timeZoneOffset)
+        LocalDataStorage.setLastTimeSync(context, System.currentTimeMillis())
     }
 }

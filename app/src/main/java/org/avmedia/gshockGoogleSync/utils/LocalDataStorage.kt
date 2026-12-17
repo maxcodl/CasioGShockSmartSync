@@ -149,6 +149,14 @@ object LocalDataStorage {
         putBoolean(context, "findPhoneTriggersActions", value)
     }
 
+    /** When the time was last sent to the watch (epoch ms), or 0 if never. */
+    fun getLastTimeSync(context: Context): Long =
+        get(context, "lastTimeSync", "0")?.toLongOrNull() ?: 0L
+
+    suspend fun setLastTimeSync(context: Context, epochMs: Long) {
+        putAndWait(context, "lastTimeSync", epochMs.toString())
+    }
+
     fun getFineTimeAdjustment(context: Context): Int {
         return get(context, "fineTimeAdjustment", "0")?.toIntOrNull() ?: 0
     }

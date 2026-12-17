@@ -25,6 +25,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -60,7 +64,10 @@ fun WatchNameView(
 
     AppCard(modifier = modifier, shape = HomeCardShape(), containerColor = c.surfaceContainerHigh) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onClick).semantics {
+                role = Role.Button
+                contentDescription = "Open watch profile for $name"
+            }.padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -85,6 +92,11 @@ fun WatchNameView(
                 val temp = if (features.isFeatureSupported("time.temperature")) "${state.temperature}°C" else null
                 val line = listOfNotNull(battery, temp).joinToString("  ·  ")
                 if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = if (low) c.error else c.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val lastSync = org.avmedia.gshockGoogleSync.utils.LocalDataStorage.getLastTimeSync(context)
+                lastSyncLabel(lastSync, System.currentTimeMillis())?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+                }
             }
             val picture = org.avmedia.gshockGoogleSync.ui.others.watchImageResId(name)
             if (picture == R.drawable.gbd_200) {
@@ -96,6 +108,24 @@ fun WatchNameView(
             } else androidx.compose.foundation.Image(painterResource(picture), name, modifier = Modifier.height(132.dp))
         }
     }
+}
+
+/** "Last time sync: Today 11:45" (or a date for older syncs); null when the time was never sent. */
+internal fun lastSyncLabel(
+    syncMs: Long,
+    nowMs: Long,
+    zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+): String? {
+    if (syncMs <= 0L) return null
+    val sync = java.time.Instant.ofEpochMilli(syncMs).atZone(zone)
+    val today = java.time.Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+    val time = sync.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    val day = when (sync.toLocalDate()) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> sync.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))
+    }
+    return "Last time sync: $day $time"
 }
 
 /** One corner size for every card on the Time tab (follows the Corners setting). */
