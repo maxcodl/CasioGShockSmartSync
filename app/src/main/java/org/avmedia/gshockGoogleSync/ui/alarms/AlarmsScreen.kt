@@ -137,19 +137,18 @@ fun AlarmsScreen(alarmViewModel: AlarmViewModel = hiltViewModel()) {
             )
 
             val floating = org.avmedia.gshockGoogleSync.ui.common.LocalNavFloating.current
-            // The GBD-200 keeps its alarms when a phone writes them (tried on a watch), so it gets no Send to Watch.
-            val watchTakesAlarms = org.avmedia.gshockapi.WatchInfo.model != org.avmedia.gshockapi.WatchInfo.WatchModel.GBD_200
+            // GBD-200: 4 alarms; 0x15 (alarm 1) + 0x16 (alarms 2..4 + an unused slot kept as read).
             val buttons =
                 listOfNotNull(
                     ButtonData(
                         text = stringResource(id = R.string.send_alarms_to_phone),
                         onClick = { alarmViewModel.sendAlarmsToPhone() }
                     ),
-                    if (watchTakesAlarms) ButtonData(
+                    ButtonData(
                         text = stringResource(id = R.string.send_alarms_to_watch),
                         onClick = { alarmViewModel.sendAlarmsToWatch() },
                         enabled = isModified
-                    ) else null
+                    )
                 )
 
             Column(
@@ -172,7 +171,15 @@ fun AlarmsScreen(alarmViewModel: AlarmViewModel = hiltViewModel()) {
                     onSort = { alarmViewModel.sortAlarmsByTime(); offerUndo() },
                     onUndo = { alarmViewModel.undoReorder() },
                 )
-                AlarmList(onReordered = offerUndo)
+                val loading by alarmViewModel.loading.collectAsState()
+                if (loading) {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        androidx.compose.material3.CircularProgressIndicator()
+                    }
+                } else AlarmList(onReordered = offerUndo)
                 AlarmChimeSwitch(
                     onUpdate = { isChecked -> alarmViewModel.toggleHourlyChime(isChecked) }
                 )

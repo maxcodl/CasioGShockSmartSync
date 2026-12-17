@@ -31,6 +31,7 @@ import org.avmedia.gshockapi.EventAction
 import org.avmedia.gshockapi.ProgressEvents
 import org.avmedia.gshockapi.model.Alarm
 import java.util.Calendar
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -56,6 +57,8 @@ class AlarmViewModel @Inject constructor(
 
     private val _alarms = MutableStateFlow<List<Alarm>>(emptyList())
     val alarms: StateFlow<List<Alarm>> = _alarms.asStateFlow()
+    private val _loading = MutableStateFlow(true)
+    val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
     // A stable identity per row, so the screen can glide a row to its new place when the order changes.
     private val _ids = MutableStateFlow<List<Int>>(emptyList())
@@ -67,6 +70,7 @@ class AlarmViewModel @Inject constructor(
     private var undoSnapshot: Pair<List<Alarm>, List<Int>>? = null
 
     private fun setAlarms(list: List<Alarm>) {
+        _loading.value = false
         _alarms.value = list
         _ids.value = list.indices.toList()
         undoSnapshot = null
@@ -83,6 +87,7 @@ class AlarmViewModel @Inject constructor(
         _ids.value = order.map { ids[it] }
         _alarms.value = order.mapIndexed { slot, from -> alarms[from].copy(hasHourlyChime = alarms[slot].hasHourlyChime) }
         changes.update(_alarms.value)
+        persistDraft(_alarms.value)
     }
 
     /** Drags the alarm at [from] to row [to]. */
@@ -109,6 +114,7 @@ class AlarmViewModel @Inject constructor(
         _alarms.value = alarms
         _ids.value = ids
         changes.update(alarms)
+        persistDraft(alarms)
     }
 
     // Compares the alarms with the ones last read from, or sent to, the watch.
@@ -138,6 +144,7 @@ class AlarmViewModel @Inject constructor(
                     if (payload != null) {
                         setAlarms(payload.alarms)
                         changes.setBaseline(payload.alarms.toList(), payload.alarms)
+                        clearDraft()
                     } else {
                         loadAlarms()
                     }
@@ -190,10 +197,39 @@ class AlarmViewModel @Inject constructor(
 
             setAlarms(newAlarms)
             changes.setBaseline(newAlarms.toList(), newAlarms)
+            restoreDraft(newAlarms)
             ProgressEvents.onNext("Alarms Loaded")
         }.onFailure {
+            _loading.value = false
             sessionManager.onError()
         }
+    }
+
+    private fun draftKey(): String? = sessionManager.sessionState.value.watch.address
+        .takeIf { it.isNotBlank() }
+        ?.let { "AlarmDraft:${it.uppercase(Locale.ROOT)}" }
+
+    private fun restoreDraft(watchAlarms: List<Alarm>) {
+        val key = draftKey() ?: return
+        val saved = AlarmDraft.load(appContext, key) ?: return
+        val draft = AlarmDraft.decode(saved, watchAlarms.size)
+        if (draft == null || draft == watchAlarms) {
+            AlarmDraft.clear(appContext, key)
+            return
+        }
+        _alarms.value = draft
+        changes.update(draft)
+    }
+
+    private fun persistDraft(alarms: List<Alarm>) {
+        val baseline = changes.baseline() ?: return
+        val key = draftKey() ?: return
+        if (alarms == baseline) AlarmDraft.clear(appContext, key)
+        else AlarmDraft.save(appContext, key, alarms)
+    }
+
+    private fun clearDraft() {
+        draftKey()?.let { AlarmDraft.clear(appContext, it) }
     }
 
     private fun updateAlarm(index: Int, transform: (Alarm) -> Alarm) {
@@ -206,6 +242,7 @@ class AlarmViewModel @Inject constructor(
             }
         }
         changes.update(_alarms.value)
+        persistDraft(_alarms.value)
     }
 
     /**
