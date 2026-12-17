@@ -235,6 +235,27 @@ class CompanionDeviceCoordinator @Inject constructor(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             startForegroundScan(activeAddresses)
         }
+        armPendingConnects(activeAddresses)
+    }
+
+    /**
+     * Puts a connect request in for each watch that may connect now, without waiting for a report of its advert. The
+     * controller then joins the watch in the first advert it hears, without the phone's report-and-start delay.
+     */
+    private fun armPendingConnects(addresses: Set<String>) {
+        addresses.forEach { address ->
+            val normalized = address.uppercase()
+            val name = LocalDataStorage.getDeviceName(context, normalized).orEmpty()
+            val arm = shouldArmPendingConnect(
+                admitted = org.avmedia.gshockGoogleSync.session.WatchList.admits(normalized),
+                alwaysConnected = org.avmedia.gshockapi.WatchInfo.isAlwaysConnected(name),
+                connected = repository.isConnectedTo(normalized),
+            )
+            if (arm) {
+                Timber.i("Pending connect armed for $normalized")
+                coordinatorScope.launch { connectWithRetries(normalized, background = false) }
+            }
+        }
     }
 
     @SuppressLint("NewApi")
@@ -309,6 +330,13 @@ class CompanionDeviceCoordinator @Inject constructor(
         const val CONNECTION_WINDOW_MS = 120_000L
     }
 }
+
+/**
+ * A watch gets a standing connect request only when the watch list admits it, it is not connected and it is not an
+ * always-connected model (those keep their own switch and background-read rules).
+ */
+internal fun shouldArmPendingConnect(admitted: Boolean, alwaysConnected: Boolean, connected: Boolean): Boolean =
+    admitted && !alwaysConnected && !connected
 
 private fun normalizedBluetoothAddress(address: String): String =
     address.uppercase().filter(Char::isLetterOrDigit)
