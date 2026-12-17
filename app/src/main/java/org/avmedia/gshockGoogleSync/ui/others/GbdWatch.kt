@@ -293,30 +293,51 @@ private fun DrawScope.menuScreen(m: TextMeasurer, p: WatchPaths, bt: Color, sele
 private data class SplashColors(val bg: Color, val emblem: Color, val onEmblem: Color, val notch: Color, val badgeEdge: Color)
 
 private val SPLASH_POSITIVE = SplashColors(
-    bg = Color(0xFF90949A), emblem = Color(0xFF22252A), onEmblem = Color(0xFFEAEAEF), notch = Color(0xFFEAEAEF), badgeEdge = Color(0xFFEAEAEF),
+    bg = Color(0xFFB4B8BE), emblem = Color(0xFF3A3E44), onEmblem = Color(0xFF16181B), notch = Color(0xFF16181B), badgeEdge = Color(0xFF16181B),
 )
 private val SPLASH_NEGATIVE = SplashColors(
-    bg = Color(0xFF141517), emblem = Color(0xFFDCDCE0), onEmblem = Color(0xFF141517), notch = Color(0xFF141517), badgeEdge = Color(0xFF141517),
+    bg = Color(0xFF0E0F11), emblem = Color(0xFFB9BDC2), onEmblem = Color(0xFFF4F5F7), notch = Color(0xFFF4F5F7), badgeEdge = Color(0xFFF4F5F7),
 )
 
 /**
- * The watch's own G-SHOCK splash, shown while it pairs: a thick ring with a down-pointing notch at 12 o'clock, a banner
- * across the middle with the wide G-SHOCK wordmark, and a tilted SHOCK / RESIST badge below. All in the 320 x 480 space,
+ * The watch's own G-SHOCK splash, shown while it pairs: a ring of short separate dashes, open at 12 o'clock where a
+ * down-pointing triangle sits, the wide heavy G-SHOCK wordmark across the middle with nothing behind it, and a shield-shaped
+ * SHOCK / RESIST badge below (rounded top, pointed bottom, outlined, lower part dotted). All in the 320 x 480 space,
  * clipped to the display.
  */
 private fun DrawScope.splashScreen(m: TextMeasurer, p: WatchPaths, c: SplashColors) {
     clipPath(p.lcdPanel) {
         drawPath(p.lcdPanel, c.bg)
-        drawCircle(c.emblem, radius = 50f, center = Offset(160f, 231f), style = Stroke(16f))
-        drawPath(Path().apply { moveTo(150f, 175f); lineTo(170f, 175f); lineTo(160f, 192f); close() }, c.notch)
-        drawRect(c.emblem, Offset(87f, 208f), Size(146f, 27f))
-        splashText(m, "G-SHOCK", 160f, 228f, 20f, 0.3f, 1.16f, 0.9f, c.onEmblem)
-        withTransform({ translate(160f, 255.5f); rotate(-7f, Offset.Zero) }) {
-            drawRoundRect(c.emblem, Offset(-28f, -12f), Size(56f, 24f), CornerRadius(2.5f))
-            drawRoundRect(c.badgeEdge, Offset(-28f, -12f), Size(56f, 24f), CornerRadius(2.5f), style = Stroke(1.5f))
-            splashText(m, "SHOCK", 0f, -2.1f, 8.8f, 0.5f, 1.12f, 0.92f, c.onEmblem)
-            splashText(m, "RESIST", 0f, 7.9f, 8.8f, 0.3f, 1.1f, 0.92f, c.onEmblem)
+        val centre = Offset(160f, 231f)
+        // Dashes every 10 degrees, skipping the gap around the top; colour drifts slightly from cool to warm round the ring.
+        for (i in 0 until 36) {
+            val deg = i * 10f
+            if (deg < 20f || deg > 340f) continue
+            val tone = lerp(c.emblem, if (deg < 180f) Color(0xFFA8C8B0) else Color(0xFFD0C4A0), 0.35f)
+            withTransform({ rotate(deg, centre) }) {
+                drawLine(tone, Offset(160f, 231f - 52f), Offset(160f, 231f - 44f), strokeWidth = 4.2f)
+            }
         }
+        drawPath(Path().apply { moveTo(151f, 177f); lineTo(169f, 177f); lineTo(160f, 192f); close() }, c.notch)
+        splashText(m, "G-SHOCK", 160f, 238f, 21f, 0.4f, 1.2f, 0.92f, c.onEmblem)
+        val badge = Path().apply {
+            moveTo(138f, 250f); lineTo(182f, 250f); lineTo(182f, 268f); lineTo(160f, 283f); lineTo(138f, 268f); close()
+        }
+        drawPath(badge, c.bg)
+        clipPath(badge) {
+            var y = 270f
+            while (y < 285f) {
+                var x = 136f + if (((y - 270f) / 2f).toInt() % 2 == 0) 0f else 1f
+                while (x < 184f) {
+                    drawRect(c.badgeEdge, Offset(x, y), Size(0.8f, 0.8f))
+                    x += 2f
+                }
+                y += 2f
+            }
+        }
+        drawPath(badge, c.badgeEdge, style = Stroke(1.8f, join = StrokeJoin.Round))
+        splashText(m, "SHOCK", 160f, 259f, 8f, 0.4f, 1.1f, 0.92f, c.onEmblem)
+        splashText(m, "RESIST", 160f, 268f, 8f, 0.3f, 1.1f, 0.92f, c.onEmblem)
     }
 }
 
