@@ -41,6 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -115,6 +119,10 @@ fun WorldClockView(modifier: Modifier = Modifier) {
     var adding by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var is24 by rememberSaveable { mutableStateOf(DateFormat.is24HourFormat(context)) }
+
+    androidx.activity.compose.BackHandler(enabled = editing || adding) {
+        if (adding) adding = false else editing = false
+    }
     val now by produceState(Instant.now()) {
         while (true) {
             value = Instant.now()
@@ -215,6 +223,10 @@ private fun AddCityCard(modifier: Modifier, onClick: () -> Unit) {
             .clip(RoundedCornerShape(28.dp.card()))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .pressClickable(onClick = onClick)
+            .semantics {
+                role = Role.Button
+                contentDescription = "Add city"
+            }
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -273,6 +285,10 @@ private fun CityCard(city: City, now: Instant, is24: Boolean, selected: Boolean,
             .clip(RoundedCornerShape(28.dp.card()))
             .background(bg)
             .pressClickable(onClick = onClick)
+            .semantics {
+                role = Role.Button
+                contentDescription = if (removing) "Remove ${city.name}" else "Select ${city.name}"
+            }
             .padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

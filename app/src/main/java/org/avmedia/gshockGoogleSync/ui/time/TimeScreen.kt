@@ -26,6 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -122,7 +125,7 @@ internal fun TimeTitleRow(onOpenWatchList: () -> Unit, onOpenProfile: () -> Unit
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
         ) {
-            androidx.compose.material3.FilledTonalIconButton(onClick = onOpenWatchList, modifier = Modifier.size(40.dp)) {
+            androidx.compose.material3.FilledTonalIconButton(onClick = onOpenWatchList, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Sym.Watch,
                     contentDescription = stringResource(id = R.string.watches),
@@ -130,8 +133,11 @@ internal fun TimeTitleRow(onOpenWatchList: () -> Unit, onOpenProfile: () -> Unit
                 )
             }
             org.avmedia.gshockGoogleSync.ui.profile.ProfileAvatar(
-                size = 40.dp,
-                modifier = Modifier.pressClickable(onClick = onOpenProfile),
+                size = 48.dp,
+                modifier = Modifier.pressClickable(onClick = onOpenProfile).semantics {
+                    role = androidx.compose.ui.semantics.Role.Button
+                    contentDescription = "Profile"
+                },
             )
         }
     }
