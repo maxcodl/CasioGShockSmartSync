@@ -59,10 +59,26 @@ constructor(
 
     companion object {
         private val GSON = Gson()
+
+        /** True when readback is the desired watch state for settings we send. */
+        internal fun pendingWriteMatches(readback: Settings, desired: Settings): Boolean {
+            fun sameText(a: String, b: String): Boolean = a.isBlank() || b.isBlank() || a == b
+            return sameText(readback.timeFormat, desired.timeFormat) &&
+                sameText(readback.lightDuration, desired.lightDuration) &&
+                sameText(readback.dateFormat, desired.dateFormat) &&
+                sameText(readback.language, desired.language) &&
+                sameText(readback.font, desired.font) &&
+                readback.autoLight == desired.autoLight &&
+                readback.powerSavingMode == desired.powerSavingMode &&
+                readback.buttonTone == desired.buttonTone &&
+                readback.keyVibration == desired.keyVibration &&
+                readback.hourlyChime == desired.hourlyChime
+        }
     }
 
     // Compares what would be sent with what was last read from, or sent to, the watch.
     private val changes = ChangeTracker<String>(ComponentId.SETTINGS, sessionManager)
+    private var pendingWrite: Settings? = null
 
     /** True while the settings differ from what is on the watch. */
     val isModified: StateFlow<Boolean> = sessionManager.isPendingSaveFlow(ComponentId.SETTINGS)
@@ -104,7 +120,12 @@ constructor(
         eventSubscription = ProgressEvents.subscribe(
             arrayOf(
                 EventAction("SettingsUpdated") {
-                    val payload = ProgressEvents.getPayload("SettingsUpdated") as? Settings
+                    val payload = ProgressEvents.getPayload("SettingsUpdated") as? Settings ?: return@EventAction
+                    val desired = pendingWrite
+                    if (desired != null) {
+                        if (!pendingWriteMatches(payload, desired)) return@EventAction
+                        pendingWrite = null
+                    }
                     initializeSettings(payload, reason = "SettingsUpdated event")
                 }
             ))
@@ -500,6 +521,7 @@ constructor(
 
     fun sendToWatch() {
         val settings = buildSettings()
+        pendingWrite = settings
 
         val settingsAction =
             actionContainer.getAction(ActionContainer.SetSettingsAction::class.java)
@@ -514,6 +536,7 @@ constructor(
         viewModelScope.launch {
             val saved = settingsAction.runWithSettings(appContext, settings)
             if (!saved) {
+                pendingWrite = null
                 changes.setBaseline(previousBaseline, snapshot())
             }
         }

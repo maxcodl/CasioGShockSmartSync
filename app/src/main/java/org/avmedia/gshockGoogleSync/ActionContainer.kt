@@ -38,6 +38,7 @@ import org.avmedia.gshockGoogleSync.session.SessionManager
 import org.avmedia.gshockGoogleSync.session.SessionPhase
 import org.avmedia.gshockGoogleSync.ui.actions.CameraCaptureHelper
 import org.avmedia.gshockGoogleSync.ui.actions.FlashlightHelper
+import org.avmedia.gshockGoogleSync.ui.settings.SettingsViewModel
 import org.avmedia.gshockGoogleSync.ui.actions.PhoneFinder
 import org.avmedia.gshockGoogleSync.ui.actions.PrayerAlarmsHelper
 import org.avmedia.gshockGoogleSync.ui.actions.WatchTimeUpdater
@@ -883,8 +884,20 @@ constructor(
 
         private suspend fun sendSettings(context: Context, settings: Settings) {
             api.setSettings(settings)
-            val freshSettings = api.getSettings()
-            Timber.i("Settings sent autoLight=%s, watch reports autoLight=%s", settings.autoLight, freshSettings.autoLight)
+            var freshSettings = api.getSettings()
+            for (attempt in 0 until 12) {
+                if (SettingsViewModel.pendingWriteMatches(freshSettings, settings)) break
+                if (attempt == 11) break
+                delay(300)
+                freshSettings = api.getSettings()
+            }
+            Timber.i(
+                "Settings sent timeFormat=%s, lightDuration=%s; watch reports timeFormat=%s, lightDuration=%s",
+                settings.timeFormat,
+                settings.lightDuration,
+                freshSettings.timeFormat,
+                freshSettings.lightDuration,
+            )
             ProgressEvents.onNext("SettingsUpdated", freshSettings)
         }
 
