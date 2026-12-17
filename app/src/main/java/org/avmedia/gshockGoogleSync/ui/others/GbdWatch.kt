@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
@@ -187,6 +188,7 @@ fun GbdWatch(
     clock: State<Float>? = null,
     connected: Boolean = false,
     screen: GbdScreen? = null,
+    connecting: ConnectingLook? = null,
 ) {
     val measurer = rememberTextMeasurer()
     // The live time on the watch screen, ticking each second.
@@ -227,7 +229,7 @@ fun GbdWatch(
                 scene.btSolid || (scene.btBlink && blinkOn) -> LCD_FG
                 else -> LCD_DIM
             }
-            if (screen != null) svgScreen(measurer, paths, if (connected) LCD_FG else LCD_DIM, screen, now) else when (scene.screen) {
+            if (connecting != null) connectingScreen(measurer, paths, connecting) else if (screen != null) svgScreen(measurer, paths, if (connected) LCD_FG else LCD_DIM, screen, now) else when (scene.screen) {
                 Screen.TIME -> svgScreen(measurer, paths, bt, GbdScreen.TIME, now)
                 Screen.MENU -> menuScreen(measurer, paths, bt, scene.row, now)
                 Screen.PAIR -> {
@@ -289,6 +291,54 @@ private fun DrawScope.drawButtons(s: Scene, accent: Color) {
  */
 private fun DrawScope.menuScreen(m: TextMeasurer, p: WatchPaths, bt: Color, selected: Int, now: java.time.LocalDateTime) {
     if (selected < 2) settingPage(m, p, bt, 2, selected, now) else settingPage(m, p, bt, 3, 0, now)
+}
+
+/** How the drawn watch's display looks while it connects: [POSITIVE] is a light display, [NEGATIVE] a dark one. */
+enum class ConnectingLook { POSITIVE, NEGATIVE }
+
+/** The colours of one look: display background, the emblem (ring, banner, badge), and the text and notch on it. */
+private data class SplashColors(val bg: Color, val emblem: Color, val onEmblem: Color, val notch: Color, val badgeEdge: Color)
+
+private val SPLASH_POSITIVE = SplashColors(
+    bg = Color(0xFF90949A), emblem = Color(0xFF22252A), onEmblem = Color(0xFFEAEAEF), notch = Color(0xFFEAEAEF), badgeEdge = Color(0xFFEAEAEF),
+)
+private val SPLASH_NEGATIVE = SplashColors(
+    bg = Color(0xFF141517), emblem = Color(0xFFDCDCE0), onEmblem = Color(0xFF141517), notch = Color(0xFF141517), badgeEdge = Color(0xFF141517),
+)
+
+/**
+ * The watch's own G-SHOCK splash, shown while it connects: a thick ring with a down-pointing notch at 12 o'clock, a banner
+ * across the middle with the wide G-SHOCK wordmark, and a tilted SHOCK / RESIST badge below. All in the 320 x 480 space,
+ * clipped to the display.
+ */
+private fun DrawScope.connectingScreen(m: TextMeasurer, p: WatchPaths, look: ConnectingLook) {
+    val c = if (look == ConnectingLook.POSITIVE) SPLASH_POSITIVE else SPLASH_NEGATIVE
+    clipPath(p.lcdPanel) {
+        drawPath(p.lcdPanel, c.bg)
+        drawCircle(c.emblem, radius = 50f, center = Offset(160f, 231f), style = Stroke(16f))
+        drawPath(Path().apply { moveTo(150f, 175f); lineTo(170f, 175f); lineTo(160f, 192f); close() }, c.notch)
+        drawRect(c.emblem, Offset(87f, 208f), Size(146f, 27f))
+        splashText(m, "G-SHOCK", 160f, 228f, 20f, 0.3f, 1.16f, 0.9f, c.onEmblem)
+        withTransform({ translate(160f, 255.5f); rotate(-7f, Offset.Zero) }) {
+            drawRoundRect(c.emblem, Offset(-28f, -12f), Size(56f, 24f), CornerRadius(2.5f))
+            drawRoundRect(c.badgeEdge, Offset(-28f, -12f), Size(56f, 24f), CornerRadius(2.5f), style = Stroke(1.5f))
+            splashText(m, "SHOCK", 0f, -2.1f, 8.8f, 0.5f, 1.12f, 0.92f, c.onEmblem)
+            splashText(m, "RESIST", 0f, 7.9f, 8.8f, 0.3f, 1.1f, 0.92f, c.onEmblem)
+        }
+    }
+}
+
+/** Heaviest sans text centred on [cx] at [baseline], stretched by [sx] x [sy] around that point. */
+private fun DrawScope.splashText(
+    m: TextMeasurer, s: String, cx: Float, baseline: Float, size: Float, spacing: Float, sx: Float, sy: Float, color: Color,
+) {
+    withTransform({ scale(sx, sy, pivot = Offset(cx, baseline)) }) {
+        val l = m.measure(
+            s,
+            TextStyle(color = color, fontSize = size.toSp(), fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Black, letterSpacing = spacing.toSp()),
+        )
+        drawText(l, topLeft = Offset(cx - l.size.width / 2f, baseline - l.firstBaseline))
+    }
 }
 
 // ---- The watch's own screens (from the supplied artwork) -------------------------------------------------------------
