@@ -53,6 +53,8 @@ fun WatchNameView(
     modifier: Modifier = Modifier,
     status: String? = null,
     onClick: () -> Unit = {},
+    is24: Boolean = true,
+    onSyncTime: (() -> Unit)? = null,
     timeModel: TimeViewModel = hiltViewModel()
 ) {
     val state by timeModel.state.collectAsState()
@@ -94,8 +96,19 @@ fun WatchNameView(
                 if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = if (low) c.error else c.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val lastSync = org.avmedia.gshockGoogleSync.utils.LocalDataStorage.getLastTimeSync(context)
-                lastSyncLabel(lastSync, System.currentTimeMillis())?.let {
+                lastSyncLabel(lastSync, System.currentTimeMillis(), is24 = is24)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+                }
+                // The watch takes the time by itself while connected; this sends it now.
+                if (onSyncTime != null) {
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = onSyncTime,
+                        modifier = Modifier.padding(top = 12.dp).height(40.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                    ) {
+                        Icon(org.avmedia.gshockGoogleSync.ui.common.Sym.Sync, null, modifier = Modifier.size(18.dp))
+                        Text("Sync now", modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
             val picture = org.avmedia.gshockGoogleSync.ui.others.watchImageResId(name)
@@ -110,16 +123,18 @@ fun WatchNameView(
     }
 }
 
-/** "Last time sync: Today 11:45" (or a date for older syncs); null when the time was never sent. */
+/** "Last time sync: Today 11:45" ("Today 11:45 AM" in 12h, a date for older syncs); null when the time was never sent. */
 internal fun lastSyncLabel(
     syncMs: Long,
     nowMs: Long,
     zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    is24: Boolean = true,
 ): String? {
     if (syncMs <= 0L) return null
     val sync = java.time.Instant.ofEpochMilli(syncMs).atZone(zone)
     val today = java.time.Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
-    val time = sync.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    val pattern = if (is24) "HH:mm" else "h:mm a"
+    val time = sync.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.ENGLISH))
     val day = when (sync.toLocalDate()) {
         today -> "Today"
         today.minusDays(1) -> "Yesterday"

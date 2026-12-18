@@ -69,14 +69,20 @@ fun TimeScreen(
                 }
                 val dim = Modifier.alpha(if (state.fromStore) STORED_ALPHA else 1f)
 
-                WatchNameView(modifier = dim.fillMaxWidth(), status = status, onClick = onOpenProfile)
+                // The World clock's 12h/24h choice also sets how the last time sync is written.
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val is24 = androidx.compose.runtime.saveable.rememberSaveable {
+                    androidx.compose.runtime.mutableStateOf(android.text.format.DateFormat.is24HourFormat(context))
+                }
 
-                HomeHero(
+                WatchNameView(
+                    modifier = dim.fillMaxWidth(), status = status, onClick = onOpenProfile, is24 = is24.value,
                     onSyncTime = { timeViewModel.onAction(TimeAction.SendTimeToWatch) },
-                    onNavigate = onNavigate,
                 )
 
-                WorldClockView(Modifier.fillMaxWidth())
+                HomeHero(onNavigate = onNavigate)
+
+                WorldClockView(Modifier.fillMaxWidth(), is24 = is24.value, onIs24 = { is24.value = it })
 
                 WeatherCard(Modifier.fillMaxWidth())
 

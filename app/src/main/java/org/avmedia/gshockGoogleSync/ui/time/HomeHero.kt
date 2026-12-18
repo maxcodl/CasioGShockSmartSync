@@ -34,16 +34,16 @@ import org.avmedia.gshockGoogleSync.ui.common.touchSpotlight
 import org.avmedia.gshockGoogleSync.ui.profile.ProfilePrefs
 
 /**
- * Quick tiles, each with its icon in a round chip: sync the time (the main action) and, on watches with reminders, open
- * Events (it sends calendar events to the watch's reminders).
+ * A quick tile with its icon in a round chip, shown only on watches with reminders: it opens Events (calendar events to
+ * the watch's reminders). Time sync is on the watch card.
  */
 @Composable
-fun HomeHero(onSyncTime: () -> Unit, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+fun HomeHero(onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+    if (!org.avmedia.gshockapi.WatchInfo.hasReminders) return
     val c = MaterialTheme.colorScheme
     Row(modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp).entrance(1), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Tile("Sync time", Sym.Sync, c.primary, c.onPrimary, c.onPrimary.copy(alpha = 0.16f), c.onPrimary, Modifier.weight(1f), onSyncTime)
         // Alarms and Actions are already in the nav bar.
-        if (org.avmedia.gshockapi.WatchInfo.hasReminders) Tile("Events", Sym.CalendarMonth, c.surfaceContainerHigh, c.onSurface, c.surfaceContainerHighest, c.primary, Modifier.weight(1f)) { onNavigate(Screens.Events.route) }
+        Tile("Events", Sym.CalendarMonth, c.surfaceContainerHigh, c.onSurface, c.surfaceContainerHighest, c.primary, Modifier.weight(1f)) { onNavigate(Screens.Events.route) }
     }
 }
 

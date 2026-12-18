@@ -109,7 +109,11 @@ private fun utcLabel(totalSeconds: Int): String {
  * below, a grid of other cities (tap one to show it big), and a UTC ruler with a marker that slides to the city.
  */
 @Composable
-fun WorldClockView(modifier: Modifier = Modifier) {
+fun WorldClockView(
+    modifier: Modifier = Modifier,
+    is24: Boolean = DateFormat.is24HourFormat(LocalContext.current),
+    onIs24: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
     val local = remember { ZoneId.systemDefault() }
     // The local city is always first and stays; the rest are the person's own list (add and remove).
@@ -118,7 +122,6 @@ fun WorldClockView(modifier: Modifier = Modifier) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    var is24 by rememberSaveable { mutableStateOf(DateFormat.is24HourFormat(context)) }
 
     androidx.activity.compose.BackHandler(enabled = editing || adding) {
         if (adding) adding = false else editing = false
@@ -141,7 +144,7 @@ fun WorldClockView(modifier: Modifier = Modifier) {
             androidx.compose.material3.IconButton(onClick = { editing = !editing }) {
                 Icon(if (editing) Sym.Check else Sym.Edit, if (editing) "Done" else "Edit cities", tint = MaterialTheme.colorScheme.primary)
             }
-            SingleChoice(listOf("12h", "24h"), if (is24) 1 else 0) { is24 = it == 1 }
+            SingleChoice(listOf("12h", "24h"), if (is24) 1 else 0) { onIs24(it == 1) }
         }
 
         // Two rows of digits, each exactly DIGIT_ROW tall, so they sit tight like the design instead of one font line apart.
