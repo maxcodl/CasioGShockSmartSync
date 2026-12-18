@@ -38,6 +38,10 @@ class PreConnectionScreenshotTest : ScreenshotTest() {
     @Test fun switchOnDark() = snap("watch_list_simple_switch_on", true) { List(true) }
     @Test fun switchOffLight() = snap("watch_list_simple_switch_off", false) { List(false) }
     @Test fun switchOffDark() = snap("watch_list_simple_switch_off", true) { List(false) }
+    // The Time tab's world clock: the time on one line, the city and date under it.
+    @Test fun worldClockDark() = snap("world_clock", true) {
+        org.avmedia.gshockGoogleSync.ui.time.WorldClockView(is24 = false)
+    }
     // The pairing guide at 8 s, the PAIRING step: the watch shows its G-SHOCK splash.
     @Test fun gbdGuidePairingSplash() = snap("gbd_guide_pairing_splash", false) {
         org.avmedia.gshockGoogleSync.ui.others.GbdWatch(
