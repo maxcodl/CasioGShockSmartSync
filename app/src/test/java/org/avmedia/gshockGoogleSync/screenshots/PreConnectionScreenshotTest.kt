@@ -38,7 +38,7 @@ class PreConnectionScreenshotTest : ScreenshotTest() {
     @Test fun switchOnDark() = snap("watch_list_simple_switch_on", true) { List(true) }
     @Test fun switchOffLight() = snap("watch_list_simple_switch_off", false) { List(false) }
     @Test fun switchOffDark() = snap("watch_list_simple_switch_off", true) { List(false) }
-    // The Time tab's world clock: the time on one line, the city and date under it.
+    // The Time tab's world clock in 12-hour mode.
     @Test fun worldClockDark() = snap("world_clock", true) {
         org.avmedia.gshockGoogleSync.ui.time.WorldClockView(is24 = false)
     }
@@ -46,7 +46,7 @@ class PreConnectionScreenshotTest : ScreenshotTest() {
     @Test fun gbdGuidePairingSplash() = snap("gbd_guide_pairing_splash", false) {
         org.avmedia.gshockGoogleSync.ui.others.GbdWatch(
             androidx.compose.ui.Modifier.height(300.dp), org.avmedia.gshockGoogleSync.ui.others.WatchScript.GUIDE,
-            androidx.compose.runtime.mutableFloatStateOf(8f),
+            androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(8f) },
         )
     }
 
